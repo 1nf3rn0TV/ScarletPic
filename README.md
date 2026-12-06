@@ -1,6 +1,8 @@
 # ScarletPic
 
-A fast image archive with dark red glass styling, color and palette filters, and browser-local favorites. The collection includes 8,170 images across 12 color groups.
+A fast image archive with dark red glass styling, color and palette filters, and browser-local favorites. The collection includes 8,213 images across 12 color groups.
+
+Updated 6 December 2026: added 43 images and 553 AI predictions. Existing image IDs, color names, and tags are preserved.
 
 ## Contents
 
@@ -73,7 +75,7 @@ Before a public origin is assigned, the checked-in sitemap is intentionally empt
 
 `rules.txt` describes collection usage and polite automated access. It is advisory, not an access-control or rate-limiting system. A custom `404.html` is included. No redirect rules are configured.
 
-The site includes 16,340 media files: 320px cropped thumbnails and larger optimized WebP copies. Keep both media directories. Downloads return WebP copies; the original JPEG archive is separate.
+The site includes 16,426 media files: 320px cropped thumbnails and larger optimized WebP copies. Keep both media directories. Downloads return WebP copies; the original JPEG archive is separate.
 
 ## Tags and optional AI
 
@@ -88,7 +90,7 @@ The site includes 16,340 media files: 320px cropped thumbnails and larger optimi
 
 Multicolor requires three hue groups covering at least 6.5% of the sample each. Monochrome has less than 5.5% chromatic coverage. The remaining images use limited palette. These labels are heuristics, not semantic AI classifications.
 
-The bundled dataset now includes **104,746 AI predictions across all 8,170 images**, averaging 12.82 predictions per image, with 2,689 distinct tags. 8,170 images were processed through DirectML on a Radeon RX 6700 XT. These tags are loaded automatically by the gallery. Character predictions remain unreviewed.
+The bundled dataset now includes **105,299 AI predictions across all 8,213 images**, averaging 12.82 predictions per image, with 2,693 distinct tags. 8,213 images were processed through DirectML on a Radeon RX 6700 XT. These tags are loaded automatically by the gallery. Character predictions remain unreviewed.
 
 The included tool uses [SmilingWolf's WD14 model](https://huggingface.co/SmilingWolf/wd-swinv2-tagger-v3) for anime attributes and character predictions. It downloads model weights on first use, runs inference locally, checkpoints progress, and resumes. Images are not uploaded. CPU and Windows DirectML providers are supported.
 
@@ -145,7 +147,7 @@ The interface uses self-hosted Panchang and Pilcrow Rounded, Tabler icons, and L
 
 `npm run check` covers catalogue counts, pagination boundaries, filter combinations, saved selection, search, tag normalization, sitemap URLs, local references, startup image loading rules, branding, and removal of source-profile links.
 
-JavaScript and Python syntax, media headers and dimensions, and archive CRCs have also been checked. Browser automation was blocked by the tool's URL policy in the build session, so visual and responsive browser behavior is not claimed as verified. All 8,170 images have AI results. A 64-image CPU/DirectML comparison produced identical accepted tag sets, with shared scores differing by at most 0.0001. Coverage, score validity, tag uniqueness, and combined tag searches are checked. This is a consistency check, not an accuracy benchmark.
+JavaScript and Python syntax, media headers and dimensions, and archive CRCs have also been checked. Browser automation was blocked by the tool's URL policy in the build session, so visual and responsive browser behavior is not claimed as verified. All 8,213 images have AI results. A 64-image CPU/DirectML comparison produced identical accepted tag sets, with shared scores differing by at most 0.0001. Coverage, score validity, tag uniqueness, and combined tag searches are checked. This is a consistency check, not an accuracy benchmark.
 
 ## Privacy and rights
 

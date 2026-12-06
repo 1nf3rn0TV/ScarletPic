@@ -3,30 +3,31 @@
   "brand": "ScarletPic",
   "checks": {
     "passed": true,
-    "images": 8170,
-    "mediaFiles": 16340,
-    "mediaBytes": 862045044,
+    "images": 8213,
+    "photoPosts": 398,
+    "mediaFiles": 16426,
+    "mediaBytes": 865913454,
     "pages": 86,
-    "lastPageImages": 10,
+    "lastPageImages": 53,
     "pageSizes": [
       48,
       96,
       192
     ],
-    "animeCaptionTagImages": 1708,
-    "blueMulticolorImages": 126,
-    "sitemapImageEntries": 8170,
-    "aiCoverage": 8170,
-    "aiPredictions": 104746,
-    "distinctAiTags": 2689,
+    "animeCaptionTagImages": 1751,
+    "blueMulticolorImages": 127,
+    "sitemapImageEntries": 8213,
+    "aiCoverage": 8213,
+    "aiPredictions": 105299,
+    "distinctAiTags": 2693,
     "aiSearchResults": {
-      "glasses": 280,
+      "glasses": 281,
       "black hair glasses": 115,
       "squirtle": 1,
       "sonic the hedgehog": 37
     },
     "browserQa": "Not performed: browser tool URL policy blocked observation.",
-    "aiInference": "Tags present for 8170 images"
+    "aiInference": "Tags present for 8213 images"
   },
   "syntax": {
     "javascript": "Node --check passed",
@@ -41,7 +42,7 @@
   "source_profile_links_and_credits": "Removed from served code and catalogue; static validation passed.",
   "sitemap": "Generated with production origin at Netlify build time. Checked-in sitemap is pending domain assignment.",
   "browser_qa": "Not performed: browser tool URL policy blocked observation.",
-  "ai_inference": "Complete: 8,170 images processed through DirectML; 0 through CPU fallback.",
+  "ai_inference": "Complete: all 8,213 images have been processed through DirectML.",
   "design": {
     "reference": "Supplied yume-taste-skill.md",
     "DESIGN_VARIANCE": 6,
@@ -50,28 +51,27 @@
     "foundation": "Buildless native HTML/CSS/JS, self-hosted Tabler and Lenis; user aesthetic, not an official design-system implementation."
   },
   "ai_summary": {
-    "images": 8170,
-    "predictions": 104746,
-    "distinct_tags": 2689,
+    "images": 8213,
+    "predictions": 105299,
+    "distinct_tags": 2693,
     "mean_tags": 12.82,
-    "median_tags": 12.0,
+    "median_tags": 12,
     "min_tags": 0,
     "max_tags": 44,
     "zero_tag_images": 3,
     "categories": {
-      "general": 103502,
-      "character": 1244
+      "general": 104054,
+      "character": 1245
     },
     "runtime": {
       "provider": "directml",
-      "processed_this_run": 8170,
-      "elapsed_seconds": 682.91,
-      "images_per_second": 11.96,
-      "batch_size": 4,
-      "gpu_images": 8170
+      "processed_this_run": 43,
+      "elapsed_seconds": 4.45,
+      "images_per_second": 9.67,
+      "batch_size": 4
     },
     "trial_cpu_images": 100,
-    "delivered_gpu_images": 8170,
+    "delivered_gpu_images": 8213,
     "delivered_cpu_images": 0,
     "cpu_gpu_comparison": {
       "images": 64,
@@ -81,83 +81,83 @@
     "top_tags": [
       [
         "solo",
-        6802
+        6838
       ],
       [
         "male_focus",
-        5542
+        5580
       ],
       [
         "1boy",
-        5494
+        5532
       ],
       [
         "looking_at_viewer",
-        2379
+        2390
       ],
       [
         "upper_body",
-        2004
+        2019
       ],
       [
         "black_hair",
-        1886
+        1900
       ],
       [
         "short_hair",
-        1819
+        1840
       ],
       [
         "monochrome",
-        1395
+        1402
       ],
       [
         "simple_background",
-        1332
+        1340
       ],
       [
         "1girl",
-        1217
+        1218
       ],
       [
         "no_humans",
-        1199
+        1201
       ],
       [
         "black_background",
-        1152
+        1159
       ],
       [
         "portrait",
-        1141
+        1148
       ],
       [
         "shirt",
-        1115
+        1129
       ],
       [
         "sky",
-        1004
+        1008
       ],
       [
         "smile",
-        941
+        946
       ],
       [
         "close-up",
-        924
+        927
       ],
       [
         "closed_mouth",
-        913
+        917
       ],
       [
         "greyscale",
-        862
+        867
       ],
       [
         "holding",
-        833
+        834
       ]
     ],
     "thresholds": {
@@ -165,5 +165,92 @@
       "character_threshold": 0.85
     },
     "quality_note": "Predictions are unreviewed. A spot-check observed Charmander/Charizard confusion; character tags can be wrong."
+  },
+  "latest_update": {
+    "date": "2026-12-06",
+    "added_images": 43,
+    "added_photo_posts": 2,
+    "added_predictions": 553,
+    "provider": "directml",
+    "elapsed_seconds": 4.45,
+    "checked_at": "2026-12-06T20:21:12.063333+00:00",
+    "total_images": 8213,
+    "total_photo_posts": 398,
+    "public_feed_posts": 400,
+    "public_profile_reported_posts": 400,
+    "all_public_photo_slides_present": true,
+    "existing_image_records_and_ai_tags_preserved": true,
+    "new_webp_files_valid": true,
+    "total_predictions": 105299,
+    "distinct_tags": 2693,
+    "average_tags": 12.82,
+    "linked_posts_verified": [
+      {
+        "post": "7683493083312409886",
+        "live_slides": 20,
+        "existing_images": 20,
+        "missing": [],
+        "author": "imqualtz"
+      },
+      {
+        "post": "7683112534169144607",
+        "live_slides": 20,
+        "existing_images": 20,
+        "missing": [],
+        "author": "imqualtz"
+      },
+      {
+        "post": "7682745720419503391",
+        "live_slides": 20,
+        "existing_images": 20,
+        "missing": [],
+        "author": "imqualtz"
+      }
+    ],
+    "new_image_ids": [
+      "7700246565021125918-01",
+      "7700246565021125918-02",
+      "7700246565021125918-03",
+      "7700246565021125918-04",
+      "7700246565021125918-05",
+      "7700246565021125918-06",
+      "7700246565021125918-07",
+      "7700246565021125918-08",
+      "7700246565021125918-09",
+      "7700246565021125918-10",
+      "7700246565021125918-11",
+      "7700246565021125918-12",
+      "7700246565021125918-13",
+      "7700246565021125918-14",
+      "7700246565021125918-15",
+      "7700246565021125918-16",
+      "7700246565021125918-17",
+      "7700246565021125918-18",
+      "7700246565021125918-19",
+      "7700246565021125918-20",
+      "7700246565021125918-21",
+      "7714966982986091806-01",
+      "7714966982986091806-02",
+      "7714966982986091806-03",
+      "7714966982986091806-04",
+      "7714966982986091806-05",
+      "7714966982986091806-06",
+      "7714966982986091806-07",
+      "7714966982986091806-08",
+      "7714966982986091806-09",
+      "7714966982986091806-10",
+      "7714966982986091806-11",
+      "7714966982986091806-12",
+      "7714966982986091806-13",
+      "7714966982986091806-14",
+      "7714966982986091806-15",
+      "7714966982986091806-16",
+      "7714966982986091806-17",
+      "7714966982986091806-18",
+      "7714966982986091806-19",
+      "7714966982986091806-20",
+      "7714966982986091806-21",
+      "7714966982986091806-22"
+    ]
   }
 }
