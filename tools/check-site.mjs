@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {cleanTags,computedTags,filterRows,paginateRows} from '../public/assets/gallery_logic.js';
-import {buildProfileColorCounts,buildProfileTagOptions,filterProfiles,indexProfile,isGifPath,normalizeHex,profileColors} from '../public/assets/profiles_ui.js';
+import {buildProfileColorCounts,buildProfileTagOptions,canRenderLiveCard,filterProfiles,indexProfile,isGifPath,normalizeHex,profileColors,resolveAvatarSrc,resolveStageMode} from '../public/assets/profiles_ui.js';
 import {generateSeo} from './build-site.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -155,6 +155,21 @@ assert.equal(filterProfiles(mockProfiles,{query:'#292829 1girl',color:'black',ta
 assert.equal(filterProfiles(mockProfiles,{query:'',color:'',tag:'matching',kit:'',source:'',sort:'featured',seed:17},new Set(['dscrdprfl-10']),true).length,1);
 assert.ok(buildProfileTagOptions(mockProfiles).some(opt=>opt.value==='1girl'&&opt.count===1));
 assert.deepEqual(buildProfileColorCounts(mockProfiles),{black:1,blue:1});
+assert.equal(canRenderLiveCard(mockProfiles[0]),true);
+assert.equal(canRenderLiveCard(mockProfiles[1]),false);
+assert.equal(resolveAvatarSrc(mockProfiles[0],false),'media/profiles/a/pfp.webp');
+assert.equal(resolveAvatarSrc(mockProfiles[1],false),'');
+assert.equal(resolveAvatarSrc(mockProfiles[1],true),'');
+assert.equal(resolveStageMode(mockProfiles[0],'split',1440),'split');
+assert.equal(resolveStageMode(mockProfiles[0],'split',390),'live');
+assert.equal(resolveStageMode(mockProfiles[1],'split',1440),'mockup');
+assert.equal(resolveStageMode(mockProfiles[1],'live',1440),'mockup');
+assert.equal(resolveStageMode(mockProfiles[1],'live',390),'mockup');
+const mockPartial=indexProfile({id:'partial-1',source:'yudzuruhub',number:'1',name:'Partial #1',postUrl:'',date:'2026-12-01T00:00:00Z',hasKit:false,animated:false,matching:false,preview:'media/profiles/c/preview.webp',thumb:'media/profiles/c/thumb.webp',pfp:'media/profiles/c/pfp.webp',banner:null,colors:['#112233','#445566'],colorsSource:'extracted',color:'blue',palette:'limited',paletteColors:['blue'],tags:['solo','static'],brightness:0.3},{},mockSources);
+assert.equal(canRenderLiveCard(mockPartial),true);
+assert.equal(resolveAvatarSrc(mockPartial,false),'media/profiles/c/pfp.webp');
+assert.equal(resolveStageMode(mockPartial,'split',1440),'split');
+assert.equal(resolveStageMode(mockPartial,'split',390),'live');
 
 let readyProfilesSummary={present:false,count:0,fullKits:0,aiTagged:0};
 try{
@@ -168,6 +183,9 @@ try{
   let fullKits=0;
   for(const p of pdata.profiles){
     if(p.hasKit)fullKits++;
+    for(const field of ['pfp','banner','pfp2','banner2']){
+      if(p[field])assert.ok(!/-(?:preview|thumb)\./i.test(p[field]),`Profile ${p.id} ${field} must not point to preview/thumb asset: ${p[field]}`);
+    }
     for(const field of ['thumb','preview','pfp','banner','pfp2','banner2']){
       if(p[field])await fs.access(path.join(root,'public',p[field]));
     }

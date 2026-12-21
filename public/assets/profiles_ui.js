@@ -42,6 +42,24 @@ export function profileThumbPath(profile) {
   return profile?.thumb || profile?.preview || profile?.pfp || '';
 }
 
+export function canRenderLiveCard(profile) {
+  return Boolean(profile && (profile.pfp || profile.pfp2));
+}
+
+export function resolveAvatarSrc(profile, usePartner2 = false) {
+  if (!profile) return '';
+  return usePartner2 ? (profile.pfp2 || profile.pfp || '') : (profile.pfp || profile.pfp2 || '');
+}
+
+export function resolveStageMode(profile, requestedMode = 'split', viewportWidth = 1440) {
+  if (!canRenderLiveCard(profile)) return 'mockup';
+  const hasMockup = Boolean(profile?.preview || profile?.thumb);
+  const canSplit = viewportWidth >= 1020 && hasMockup;
+  if (requestedMode === 'split' && !canSplit) return 'live';
+  if (requestedMode === 'mockup' && !hasMockup) return 'live';
+  return ['live', 'mockup', 'split'].includes(requestedMode) ? requestedMode : (canSplit ? 'split' : 'live');
+}
+
 export function indexProfile(profile, aiTagsById = {}, sourcesMap = {}) {
   const colors = profileColors(profile);
   const sourceLabel = profile.sourceLabel || sourcesMap[profile.source]?.label || titleCase(profile.source || 'Archive');
@@ -304,6 +322,7 @@ export function createProfileViewer({
   const dialog = $('#profile-viewer');
   const stage = $('#pv-stage');
   const discordCard = $('#pv-discord-card');
+  const discordWrap = discordCard.parentElement;
   const bannerImg = $('#pv-banner-img');
   const bannerFallback = $('#pv-banner-fallback');
   const avatarImg = $('#pv-avatar-img');
@@ -313,6 +332,21 @@ export function createProfileViewer({
   const primaryPicker = $('#pv-primary-picker');
   const accentPicker = $('#pv-accent-picker');
 
+  const mockupNitroBar = document.createElement('div');
+  mockupNitroBar.className = 'pv-mockup-nitro';
+  mockupNitroBar.hidden = true;
+  mockupNitroBar.innerHTML = `
+    <div class="pv-mockup-nitro-gradient" aria-hidden="true"></div>
+    <div class="pv-mockup-nitro-footer">
+      <div class="pv-mockup-nitro-title">
+        <span class="pv-mockup-nitro-badge">Nitro Theme</span>
+        <span class="pv-mockup-nitro-hint">Mockup Preview</span>
+      </div>
+      <div class="pv-mockup-nitro-chips"></div>
+    </div>`;
+  const mockupNitroChips = $('.pv-mockup-nitro-chips', mockupNitroBar);
+  mockupWrap.append(mockupNitroBar);
+
   let currentProfile = null;
   let openToken = 0;
   let viewMode = 'split'; // 'live' | 'mockup' | 'split'
@@ -321,19 +355,28 @@ export function createProfileViewer({
   let liveColors = ['#292829', '#D0CCCE'];
 
   function effectiveMode() {
-    const canSplit = window.innerWidth >= 1020 && Boolean(currentProfile?.preview || currentProfile?.thumb);
-    if (viewMode === 'split' && !canSplit) return currentProfile?.hasKit ? 'live' : 'mockup';
-    return viewMode;
+    if (!currentProfile) return 'mockup';
+    return resolveStageMode(currentProfile, viewMode, window.innerWidth);
   }
 
   function applyStageMode() {
     if (!currentProfile) return;
+    const canLive = canRenderLiveCard(currentProfile);
+    const hasMockup = Boolean(currentProfile.preview || currentProfile.thumb);
     const mode = effectiveMode();
     stage.dataset.mode = mode;
+    stage.dataset.previewOnly = canLive ? 'false' : 'true';
+    discordWrap.hidden = !canLive;
+    mockupNitroBar.hidden = canLive;
+
     for (const btn of $$('[data-pv-mode]', $('#pv-mode-track'))) {
-      const active = btn.dataset.pvMode === mode;
+      const btnMode = btn.dataset.pvMode;
+      if (btnMode === 'live' || btnMode === 'split') btn.hidden = !canLive;
+      else if (btnMode === 'mockup') btn.hidden = !hasMockup;
+      const active = btnMode === mode;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
+      btn.tabIndex = (!canLive && btnMode === 'mockup') ? -1 : 0;
     }
   }
 
@@ -342,10 +385,10 @@ export function createProfileViewer({
     const p2 = normalizeHex(accent, '#8C1D24');
     liveColors = [p1, p2];
 
-    discordCard.style.setProperty('--nitro-primary', p1);
-    discordCard.style.setProperty('--nitro-accent', p2);
-    $('#pv-gradient-bar').style.setProperty('--nitro-primary', p1);
-    $('#pv-gradient-bar').style.setProperty('--nitro-accent', p2);
+    for (const el of [stage, discordCard, mockupWrap, $('#pv-gradient-bar')]) {
+      el.style.setProperty('--nitro-primary', p1);
+      el.style.setProperty('--nitro-accent', p2);
+    }
     $('#pv-primary-swatch').style.setProperty('--swatch', p1);
     $('#pv-accent-swatch').style.setProperty('--swatch', p2);
     $('#pv-primary-hex').textContent = p1;
@@ -353,8 +396,9 @@ export function createProfileViewer({
     primaryPicker.value = p1.toLowerCase();
     accentPicker.value = p2.toLowerCase();
 
-    const chips = $('#pv-card-chips');
-    chips.innerHTML = `<span class="dc-chip"><i style="background:${p1}"></i>${p1}</span><span class="dc-chip"><i style="background:${p2}"></i>${p2}</span>`;
+    const chipsMarkup = `<span class="dc-chip"><i style="background:${p1}"></i>${p1}</span><span class="dc-chip"><i style="background:${p2}"></i>${p2}</span>`;
+    $('#pv-card-chips').innerHTML = chipsMarkup;
+    mockupNitroChips.innerHTML = chipsMarkup;
 
     const orig = currentProfile ? currentProfile.resolvedColors : [p1, p2];
     const modified = p1 !== orig[0] || p2 !== orig[1];
@@ -364,8 +408,22 @@ export function createProfileViewer({
   function renderPartnerAssets(token) {
     if (!currentProfile) return;
     const p = currentProfile;
+    const canLive = canRenderLiveCard(p);
     const usePartner2 = activePartner === 2 && p.hasPartner2;
-    const pfpSrc = usePartner2 ? (p.pfp2 || p.pfp || p.preview || p.thumb || '') : (p.pfp || p.preview || p.thumb || '');
+
+    if (!canLive) {
+      bannerImg.onload = bannerImg.onerror = null;
+      bannerImg.hidden = true;
+      bannerImg.removeAttribute('src');
+      bannerFallback.hidden = true;
+      $('#pv-banner-box').classList.remove('has-image');
+      avatarImg.onload = avatarImg.onerror = null;
+      avatarImg.classList.remove('loaded');
+      avatarImg.removeAttribute('src');
+      return;
+    }
+
+    const pfpSrc = resolveAvatarSrc(p, usePartner2);
     const bannerSrc = usePartner2 ? (p.banner2 || p.banner || '') : (p.banner || '');
 
     for (const btn of $$('[data-pv-partner]', $('#pv-partner-track'))) {
@@ -596,7 +654,7 @@ export function createProfileViewer({
     activePartner = 1;
 
     if (!userPickedMode) {
-      viewMode = window.innerWidth >= 1020 ? 'split' : (profile.hasKit ? 'live' : 'mockup');
+      viewMode = window.innerWidth >= 1020 ? 'split' : 'live';
     }
 
     // Header & metadata
@@ -616,7 +674,7 @@ export function createProfileViewer({
     }
 
     // Partner switch visibility
-    $('#pv-partner-track').hidden = !profile.hasPartner2;
+    $('#pv-partner-track').hidden = !(profile.hasPartner2 && canRenderLiveCard(profile));
 
     // Colors
     $('#pv-colors-source').textContent = profile.colorsSource === 'caption' ? 'from post' : 'extracted';
@@ -768,6 +826,7 @@ export function createProfileViewer({
 
   for (const btn of $$('[data-pv-mode]', $('#pv-mode-track'))) {
     btn.addEventListener('click', () => {
+      if (!canRenderLiveCard(currentProfile)) return;
       viewMode = btn.dataset.pvMode;
       userPickedMode = true;
       applyStageMode();
