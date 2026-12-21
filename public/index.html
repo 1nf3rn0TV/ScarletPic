@@ -31,7 +31,8 @@
       <nav class="nav-track" aria-label="Collection">
         <span class="nav-glider" id="nav-glider" aria-hidden="true"></span>
         <button data-view="all" class="nav-button active" aria-current="page">Explore</button>
-        <button data-view="saved" class="nav-button">Saved <span id="nav-saved-count">0</span></button>
+        <button data-view="profiles" class="nav-button"><span class="nav-desktop-prefix">Ready </span>Profiles <span id="nav-profiles-count" class="nav-count">0</span></button>
+        <button data-view="saved" class="nav-button">Saved <span id="nav-saved-count" class="nav-count">0</span></button>
       </nav>
       <div class="topbar-right">
         <button class="icon-button" id="about-button" aria-label="Tags and tools" title="Tags and tools"><svg class="icon"><use href="assets/icons.svg#info-circle"/></svg></button>
@@ -39,12 +40,12 @@
     </header>
     <aside class="sidebar glass" id="sidebar" aria-label="Image filters">
       <div class="sidebar-head"><span class="sidebar-label">Make it yours</span><button class="icon-button mobile-only" id="close-filters" aria-label="Close filters"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
-      <h2>The archive<span class="red">.</span></h2>
-      <p class="sidebar-description">A color. A feeling.<br>Your next favorite.</p>
+      <h2 id="sidebar-title">The archive<span class="red">.</span></h2>
+      <p id="sidebar-description" class="sidebar-description">A color. A feeling.<br>Your next favorite.</p>
       <div id="filter-controls" class="filter-controls"></div>
       <button class="reset-button" id="reset-filters"><svg class="icon"><use href="assets/icons.svg#refresh"/></svg> Reset filters</button>
       <div class="sidebar-bottom">
-        <div class="collection-size"><strong id="collection-count" title="8213 images">8.2k</strong><span>images to explore</span></div>
+        <div class="collection-size"><strong id="collection-count" title="8213 images">8.2k</strong><span id="collection-label">images to explore</span></div>
         <div class="sidebar-rule"></div>
         <p>Pick a frame.<br>Keep the ones you love.</p>
         <span class="local-note"><svg class="icon"><use href="assets/icons.svg#device-floppy"/></svg> Favorites stay in this browser</span>
@@ -53,8 +54,14 @@
     <button id="sidebar-scrim" class="sidebar-scrim" aria-label="Close filters" tabindex="-1" hidden></button>
     <main class="workspace">
       <section class="workspace-heading">
-        <div><h1>Find your <span>frame.</span></h1><p>Browse by color, palette, or tags.</p></div>
-        <button class="key shuffle-button" id="shuffle-button"><svg class="icon"><use href="assets/icons.svg#arrows-shuffle"/></svg> Surprise me</button>
+        <div><h1 id="workspace-title">Find your <span>frame.</span></h1><p id="workspace-subtitle">Browse by color, palette, or tags.</p></div>
+        <div class="heading-actions">
+          <div id="saved-switcher" class="saved-switcher" role="tablist" aria-label="Saved collection type" hidden>
+            <button id="saved-tab-images" data-saved-tab="images" class="saved-tab active" role="tab" aria-selected="true">Images <span id="saved-tab-images-count">0</span></button>
+            <button id="saved-tab-profiles" data-saved-tab="profiles" class="saved-tab" role="tab" aria-selected="false">Ready Profiles <span id="saved-tab-profiles-count">0</span></button>
+          </div>
+          <button class="key shuffle-button" id="shuffle-button"><svg class="icon"><use href="assets/icons.svg#arrows-shuffle"/></svg> Surprise me</button>
+        </div>
       </section>
       <div class="toolbar">
         <div class="search-field" data-smooth-caret>
@@ -107,6 +114,121 @@
         <section class="detail-section" id="ai-tag-section"><h3>AI tags <span id="ai-source-label"></span></h3><div id="viewer-ai-tags" class="tag-list"></div><p class="detail-note" id="ai-tag-note">No AI tags generated for this image.</p></section>
         <section class="detail-section"><h3>Caption tags</h3><div id="viewer-post-tags" class="tag-list"></div><p class="detail-note">Imported from captions. May describe a group rather than this image.</p></section>
         <section class="detail-section"><h3>Your tags</h3><div id="viewer-manual-tags" class="tag-list"></div><form id="add-tag-form" class="tag-input-row"><div class="tag-input-field" data-smooth-caret><input id="tag-input" placeholder="Add a tag" maxlength="50" autocomplete="off" aria-label="New image tag"><span class="smooth-caret" aria-hidden="true"></span></div><button class="icon-button" type="submit" aria-label="Add tag"><svg class="icon"><use href="assets/icons.svg#plus"/></svg></button></form></section>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="profile-viewer" class="viewer-dialog profile-viewer-dialog" aria-labelledby="pv-title">
+    <div class="viewer-layout profile-viewer-layout">
+      <div class="viewer-stage profile-viewer-stage" id="pv-stage" data-mode="split">
+        <div class="pv-stage-bar">
+          <div id="pv-mode-track" class="pv-segmented" role="group" aria-label="Preview view mode">
+            <button type="button" data-pv-mode="live" aria-pressed="false">Live Card</button>
+            <button type="button" data-pv-mode="mockup" aria-pressed="false">Mockup</button>
+            <button type="button" data-pv-mode="split" class="pv-split-btn active" aria-pressed="true">Side by Side</button>
+          </div>
+          <div id="pv-partner-track" class="pv-segmented" role="group" aria-label="Matching profile partner" hidden>
+            <button type="button" data-pv-partner="1" class="active" aria-pressed="true">Partner 1</button>
+            <button type="button" data-pv-partner="2" aria-pressed="false">Partner 2</button>
+          </div>
+        </div>
+        <div class="pv-canvas-area">
+          <div class="pv-discord-wrap">
+            <div id="pv-discord-card" class="discord-card-shell">
+              <div class="discord-card-surface">
+                <div id="pv-banner-box" class="discord-banner">
+                  <img id="pv-banner-img" alt="" decoding="async">
+                  <div id="pv-banner-fallback" class="discord-banner-fallback" hidden>
+                    <span>Nitro Gradient Banner</span>
+                  </div>
+                </div>
+                <div class="discord-avatar-row">
+                  <div class="discord-avatar-ring">
+                    <img id="pv-avatar-img" alt="" decoding="async">
+                    <span class="discord-status-dot" aria-hidden="true"></span>
+                  </div>
+                  <div id="pv-card-badges" class="discord-badges"></div>
+                </div>
+                <div class="discord-card-body">
+                  <div class="discord-identity">
+                    <strong id="pv-card-name">Profile</strong>
+                    <span id="pv-card-handle">@scarletpic</span>
+                  </div>
+                  <div class="discord-inner-box">
+                    <span class="discord-section-label">About Me</span>
+                    <p id="pv-card-about">Ready Discord profile theme.</p>
+                    <span class="discord-section-label">Nitro Theme</span>
+                    <div id="pv-card-chips" class="discord-color-chips"></div>
+                  </div>
+                  <div class="discord-message-bar" aria-hidden="true"><span>Message profile...</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="pv-mockup-wrap" class="pv-mockup-wrap">
+            <div class="viewer-skeleton skeleton" aria-hidden="true"></div>
+            <img id="pv-mockup-img" alt="" decoding="async">
+            <div class="viewer-image-error" id="pv-mockup-error" hidden><p>The preview could not load.</p><button class="key" id="pv-retry-mockup">Retry</button></div>
+          </div>
+        </div>
+        <button class="viewer-arrow prev" id="pv-prev" aria-label="Previous profile"><svg class="icon"><use href="assets/icons.svg#chevron-left"/></svg></button>
+        <button class="viewer-arrow next" id="pv-next" aria-label="Next profile"><svg class="icon"><use href="assets/icons.svg#chevron-right"/></svg></button>
+      </div>
+      <div class="viewer-details profile-viewer-details">
+        <div class="viewer-heading"><span class="sidebar-label">Ready Profile</span><button class="icon-button" id="close-profile-viewer" aria-label="Close profile"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
+        <h2 id="pv-title"></h2>
+        <p class="viewer-dimensions" id="pv-meta"></p>
+        <div class="viewer-actions">
+          <button class="key" id="pv-save"><svg class="icon"><use href="assets/icons.svg#heart"/></svg><span>Save</span></button>
+          <a class="secondary-button" id="pv-telegram-link" target="_blank" rel="noopener noreferrer" hidden><svg class="icon"><use href="assets/icons.svg#external-link"/></svg> Telegram</a>
+        </div>
+        <section class="detail-section">
+          <h3>Discord downloads <span id="pv-download-format-label"></span></h3>
+          <div id="pv-downloads" class="pv-downloads"></div>
+        </section>
+        <section class="detail-section">
+          <h3>Nitro theme colors <span id="pv-colors-source"></span></h3>
+          <div id="pv-gradient-bar" class="pv-gradient-bar" aria-hidden="true"></div>
+          <div class="pv-color-rows">
+            <div class="pv-color-item">
+              <label class="pv-swatch-picker" id="pv-primary-swatch" title="Tweak primary Nitro color">
+                <input id="pv-primary-picker" type="color" value="#24232a" aria-label="Primary Nitro theme color">
+              </label>
+              <div class="pv-color-info">
+                <span>Primary</span>
+                <strong id="pv-primary-hex">#24232A</strong>
+              </div>
+              <button type="button" id="pv-copy-primary" class="icon-button pv-copy-btn" aria-label="Copy primary hex" title="Copy primary hex"><svg class="icon"><use href="assets/icons.svg#copy"/></svg></button>
+            </div>
+            <div class="pv-color-item">
+              <label class="pv-swatch-picker" id="pv-accent-swatch" title="Tweak accent Nitro color">
+                <input id="pv-accent-picker" type="color" value="#8c1d24" aria-label="Accent Nitro theme color">
+              </label>
+              <div class="pv-color-info">
+                <span>Accent</span>
+                <strong id="pv-accent-hex">#8C1D24</strong>
+              </div>
+              <button type="button" id="pv-copy-accent" class="icon-button pv-copy-btn" aria-label="Copy accent hex" title="Copy accent hex"><svg class="icon"><use href="assets/icons.svg#copy"/></svg></button>
+            </div>
+          </div>
+          <div class="pv-color-actions">
+            <button type="button" id="pv-copy-both" class="secondary-button"><svg class="icon"><use href="assets/icons.svg#copy"/></svg> Copy Both</button>
+            <button type="button" id="pv-swap-colors" class="secondary-button" title="Swap primary and accent"><svg class="icon"><use href="assets/icons.svg#arrows-shuffle"/></svg> Swap</button>
+            <button type="button" id="pv-reset-colors" class="secondary-button" hidden title="Reset to original profile colors"><svg class="icon"><use href="assets/icons.svg#refresh"/></svg> Reset</button>
+          </div>
+        </section>
+        <section class="detail-section">
+          <h3>Color palette</h3>
+          <div id="pv-palette" class="viewer-palette"></div>
+        </section>
+        <section class="detail-section">
+          <h3>Profile tags</h3>
+          <div id="pv-style-tags" class="tag-list"></div>
+        </section>
+        <section class="detail-section">
+          <h3>AI tags <span id="pv-ai-source-label"></span></h3>
+          <div id="pv-ai-tags" class="tag-list"></div>
+          <p class="detail-note" id="pv-ai-note">No AI tags generated for this profile.</p>
+        </section>
       </div>
     </div>
   </dialog>

@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {cleanTags,computedTags,filterRows,paginateRows} from '../public/assets/gallery_logic.js';
+import {buildProfileColorCounts,buildProfileTagOptions,filterProfiles,indexProfile,isGifPath,normalizeHex,profileColors} from '../public/assets/profiles_ui.js';
 import {generateSeo} from './build-site.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -80,9 +81,9 @@ for(const directory of ['thumbs','images']){
     for(const stat of results){assert.ok(stat.isFile()&&stat.size>12);mediaBytes+=stat.size;mediaFiles++;}
   }
 }
-const html=await read('public/index.html'),app=await read('public/assets/app.js');
+const html=await read('public/index.html'),app=await read('public/assets/app.js'),profilesUi=await read('public/assets/profiles_ui.js');
 const css=await read('public/assets/style.css'),config=await read('netlify.toml');
-const served=[html,app,css,await read('public/data/catalogue.json'),await read('public/404.html')].join('\n');
+const served=[html,app,profilesUi,css,await read('public/data/catalogue.json'),await read('public/404.html')].join('\n');
 assert.ok(html.includes('<title>ScarletPic'));
 assert.ok(!/tiktok|imqualtz|source-credit|viewer-source/i.test(served));
 assert.ok(!/<img\b[^>]*\bsrc\s*=/i.test(html));
@@ -94,6 +95,7 @@ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
 assert.equal(ids.length,new Set(ids).size);
 const idSet=new Set(ids);
 for(const match of app.matchAll(/\$\('#([\w-]+)'\)/g))assert.ok(idSet.has(match[1]),`Missing static element #${match[1]}`);
+for(const match of profilesUi.matchAll(/\$\('#([\w-]+)'\)/g))assert.ok(idSet.has(match[1]),`Missing static profile viewer element #${match[1]}`);
 for(const match of html.matchAll(/(?:href|src)="([^"#]+)"/g)){
   const value=match[1].split('#')[0];
   if(!value||value==='./'||/^(https?:|data:)/.test(value))continue;
@@ -133,4 +135,51 @@ if(ai.images['7284274130143186222-03']?.some(item=>item.tag==='glasses')){
     aiSearchResults[query]=matches.length;
   }
 }
-console.log(JSON.stringify({passed:true,images:rows.length,photoPosts:Object.keys(catalogue.posts).length,mediaFiles,mediaBytes,pages,lastPageImages,pageSizes:[48,96,192],animeCaptionTagImages,blueMulticolorImages:blueMulti.length,sitemapImageEntries:totalImages,aiCoverage,aiPredictions,distinctAiTags:distinctAiTags.size,aiSearchResults,browserQa:'Not performed: browser tool URL policy blocked observation.',aiInference:aiCoverage?`Tags present for ${aiCoverage} images`:'Not run; optional tool included.'},null,2));
+// Ready Profiles pure logic unit checks + optional data validation when profiles.json exists.
+assert.equal(normalizeHex('#abc'),'#AABBCC');
+assert.equal(normalizeHex('292829'),'#292829');
+assert.equal(normalizeHex('invalid','#112233'),'#112233');
+assert.deepEqual(profileColors({colors:['#292829','#d0ccce'],color:'black'}),['#292829','#D0CCCE']);
+assert.equal(isGifPath('media/profiles/x/pfp.gif?retry=1'),true);
+assert.equal(isGifPath('media/profiles/x/pfp.webp'),false);
+const mockSources={yudzuruhub:{label:'Yudzuru',url:'https://t.me/yudzuruhub',count:1},dscrdprfl:{label:'Discord Profile',url:'https://t.me/dscrdprfl',count:1}};
+const mockProfiles=[
+  indexProfile({id:'yudzuruhub-294',source:'yudzuruhub',number:'294',name:'Profile #294',postUrl:'https://t.me/yudzuruhub/294',date:'2026-12-01T00:00:00Z',hasKit:true,animated:false,matching:false,preview:'media/profiles/a/preview.webp',thumb:'media/profiles/a/thumb.webp',pfp:'media/profiles/a/pfp.webp',banner:'media/profiles/a/banner.webp',colors:['#292829','#D0CCCE'],colorsSource:'caption',color:'black',palette:'monochrome',paletteColors:['black','gray'],tags:['solo','static'],brightness:0.25},{'yudzuruhub-294':[{tag:'1girl',score:0.95,category:'general'}]},mockSources),
+  indexProfile({id:'dscrdprfl-10',source:'dscrdprfl',number:'10',name:'Profile #10',postUrl:'https://t.me/dscrdprfl/10',date:'2026-12-10T00:00:00Z',hasKit:false,animated:true,matching:true,preview:'media/profiles/b/preview.webp',thumb:'media/profiles/b/thumb.webp',pfp:null,banner:null,colors:['#5577CC','#EEAAFF'],colorsSource:'extracted',color:'blue',palette:'multicolor',paletteColors:['blue','pink'],tags:['valorant'],brightness:0.65},{},mockSources)
+];
+assert.equal(filterProfiles(mockProfiles,{query:'',color:'',tag:'',kit:'',source:'',sort:'featured',seed:17})[0].id,'yudzuruhub-294');
+assert.equal(filterProfiles(mockProfiles,{query:'',color:'',tag:'',kit:'',source:'',sort:'newest',seed:17})[0].id,'dscrdprfl-10');
+assert.equal(filterProfiles(mockProfiles,{query:'',color:'',tag:'',kit:'full',source:'',sort:'featured',seed:17}).length,1);
+assert.equal(filterProfiles(mockProfiles,{query:'',color:'',tag:'',kit:'preview',source:'',sort:'featured',seed:17}).length,1);
+assert.equal(filterProfiles(mockProfiles,{query:'#292829 1girl',color:'black',tag:'1girl',kit:'',source:'yudzuruhub',sort:'featured',seed:17}).length,1);
+assert.equal(filterProfiles(mockProfiles,{query:'',color:'',tag:'matching',kit:'',source:'',sort:'featured',seed:17},new Set(['dscrdprfl-10']),true).length,1);
+assert.ok(buildProfileTagOptions(mockProfiles).some(opt=>opt.value==='1girl'&&opt.count===1));
+assert.deepEqual(buildProfileColorCounts(mockProfiles),{black:1,blue:1});
+
+let readyProfilesSummary={present:false,count:0,fullKits:0,aiTagged:0};
+try{
+  const rawProfiles=await read('public/data/profiles.json');
+  assert.ok(!/tiktok|imqualtz|source-credit|viewer-source/i.test(rawProfiles),'Banned term in profiles.json');
+  const pdata=JSON.parse(rawProfiles);
+  assert.equal(pdata.brand,'ScarletPic');
+  assert.ok(Array.isArray(pdata.profiles));
+  assert.equal(pdata.profiles.length,pdata.count);
+  assert.equal(new Set(pdata.profiles.map(p=>p.id)).size,pdata.count,'Duplicate profile ID');
+  let fullKits=0;
+  for(const p of pdata.profiles){
+    if(p.hasKit)fullKits++;
+    for(const field of ['thumb','preview','pfp','banner','pfp2','banner2']){
+      if(p[field])await fs.access(path.join(root,'public',p[field]));
+    }
+  }
+  let aiTagged=0;
+  try{
+    const pai=JSON.parse(await read('public/data/profiles-ai-tags.json'));
+    if(pai&&typeof pai.profiles==='object')aiTagged=Object.keys(pai.profiles).length;
+  }catch{}
+  readyProfilesSummary={present:true,count:pdata.count,fullKits,aiTagged};
+}catch(err){
+  if(err?.code!=='ENOENT')throw err;
+}
+
+console.log(JSON.stringify({passed:true,images:rows.length,photoPosts:Object.keys(catalogue.posts).length,mediaFiles,mediaBytes,pages,lastPageImages,pageSizes:[48,96,192],animeCaptionTagImages,blueMulticolorImages:blueMulti.length,sitemapImageEntries:totalImages,aiCoverage,aiPredictions,distinctAiTags:distinctAiTags.size,aiSearchResults,readyProfiles:readyProfilesSummary,browserQa:'Not performed: browser tool URL policy blocked observation.',aiInference:aiCoverage?`Tags present for ${aiCoverage} images`:'Not run; optional tool included.'},null,2));
