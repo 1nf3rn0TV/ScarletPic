@@ -5,7 +5,7 @@
 ScarletPic is a fast, buildless static web app with dark crimson glass styling that combines two curated collections in one interface:
 
 - **Explore** — **8,213** curated WebP images across **12** color groups, **3** palette classes, **398** grouped photo posts, and **105,299** WD14 v3 AI tag predictions.
-- **Ready Profiles** — **1,346** Discord profile themes (**445** downloadable Full Kits including **48** paired couple kits, plus **898** preview-only entries and **3** partial kits) curated from `t.me/yudzuruhub`, `t.me/ketaksetamin`, and `t.me/dscrdprfl`, with **24,759** WD14 v3 AI tag predictions.
+- **Ready Profiles** — **1,439** Discord profile themes (**1,433** downloadable Full Kits — **99.6%**, including **305** paired couple kits and **438** animated GIF kits — plus **3** partial kits and **3** preview-only entries) curated from `t.me/yudzuruhub`, `t.me/ketaksetamin`, and `t.me/dscrdprfl`, with **40,801** WD14 v3 AI tag predictions.
 
 > Looking for deep technical architecture, exact JSON schemas, CI/validation invariants, or AI-session handoff notes? See **[CONTEXT.md](./CONTEXT.md)**.
 
@@ -30,7 +30,7 @@ ScarletPic is a fast, buildless static web app with dark crimson glass styling t
 - **Interactive Live Discord Nitro Profile Card** — Inspect any Ready Profile in **Live Card**, **Mockup**, or **Side by Side** mode (desktop `>= 1020px`), with a **Partner 1 / Partner 2** switcher on paired couple kits.
 - **Live Nitro Theme Color Controls** — Copy Primary, Accent, or both `#RRGGBB` hex values in one click, or live-tweak the profile gradient directly on the card with native color pickers, **Swap**, and **Reset**.
 - **Discord-Ready Downloads** — Full Kits download as lossless **PNG** via client-side `<canvas>` WebP→PNG conversion (single asset or one-click PFP + Banner / Partner 1 & 2 kit), while animated assets download directly as **GIF** so Discord preserves animation.
-- **WD14 v3 GPU AI Tagging (`SmilingWolf/wd-swinv2-tagger-v3`)** — 100% AI tag coverage across both all **8,213** Explore images and all **1,346** Ready Profiles, generated locally via ONNX Runtime (Windows DirectML GPU or CPU) with zero cloud uploads.
+- **WD14 v3 GPU AI Tagging (`SmilingWolf/wd-swinv2-tagger-v3`)** — 100% AI tag coverage across both all **8,213** Explore images and all **1,439** Ready Profiles, generated locally via ONNX Runtime (Windows DirectML GPU or CPU) with zero cloud uploads.
 - **Multi-Facet Sidebar Filters & Search**:
   - **Explore:** 12 Color buckets, Palette (`Multicolor`, `Limited palette`, `Monochrome`), searchable Tag picker, Order (`Discover`, `Newest first`, `Oldest first`, `Light to dark`, `Dark to light`, `Name`), density toggle (`Comfortable` / `Compact`), Surprise Me shuffle, and `48` / `96` / `192` per page.
   - **Ready Profiles:** 12 Color buckets, searchable AI + style Tag picker, Kit Status (`Full Kit` / `Preview Only`), Channel (`Yudzuru`, `God Profile`, `Discord Profile`), Order (`Featured`, `Newest first`, `Random`, `Name`), and multi-word AND search across tags, `#hex` codes, characters, channels, and profile numbers.
@@ -50,15 +50,15 @@ ScarletPic is a fast, buildless static web app with dark crimson glass styling t
 
 ### Ready Profiles
 
-| Source Channel | Display Label | Total | Full Kits | Paired Kits (`pfp2`) | Preview / Partial |
-| --- | --- | ---: | ---: | ---: | ---: |
-| [`t.me/yudzuruhub`](https://t.me/yudzuruhub) | Yudzuru | 277 | 275 | 13 | 2 preview-only |
-| [`t.me/ketaksetamin`](https://t.me/ketaksetamin) | God Profile | 806 | 170 | 35 | 633 preview-only + 3 partial |
-| [`t.me/dscrdprfl`](https://t.me/dscrdprfl) | Discord Profile | 263 | 0 | 0 | 263 preview-only |
-| **Total** | **3 channels** | **1,346** | **445** | **48** | **898 preview-only + 3 partial** |
+| Source Channel | Display Label | Total | Full Kits | Paired Kits (`pfp2`) | Animated GIF Kits | Preview / Partial |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [`t.me/yudzuruhub`](https://t.me/yudzuruhub) | Yudzuru | 277 | 275 | 13 | 0 | 2 preview-only |
+| [`t.me/ketaksetamin`](https://t.me/ketaksetamin) | God Profile | 896 | 892 | 206 | 213 | 1 preview-only + 3 partial |
+| [`t.me/dscrdprfl`](https://t.me/dscrdprfl) | Discord Profile | 266 | 266 | 86 | 225 | 0 |
+| **Total** | **3 channels** | **1,439** | **1,433** | **305** | **438** | **3 preview-only + 3 partial** |
 
-- **AI coverage:** **1,346 / 1,346** Ready Profiles tagged (**24,759** predictions, **1,781** distinct tags, **75** distinct character tags).
-- **Style flags:** **413** animated-tagged profiles (including animated GIF Full Kit `ketaksetamin-54`) and **223** matching-tagged profiles.
+- **AI coverage:** **1,439 / 1,439** Ready Profiles tagged (**40,801** predictions, **2,348** distinct tags, **88** distinct character tags).
+- **Style flags:** **440** animated-tagged profiles (**438** live downloadable animated `.gif` Full Kits) and **316** matching-tagged profiles (**305** paired multi-asset kits).
 
 ## Keyboard Shortcuts
 
@@ -99,12 +99,12 @@ ScarletPic is a fast, buildless static web app with dark crimson glass styling t
 │   ├── data/
 │   │   ├── catalogue.json            8,213 Explore images & color/palette metadata
 │   │   ├── ai-tags.json              WD14 v3 AI tags for Explore images
-│   │   ├── profiles.json             1,346 Ready Profiles & Nitro color metadata
+│   │   ├── profiles.json             1,439 Ready Profiles & Nitro color metadata
 │   │   └── profiles-ai-tags.json     WD14 v3 AI tags for Ready Profiles
 │   └── media/
 │       ├── thumbs/                   8,213 square 320px Explore thumbnails (.webp)
 │       ├── images/                   8,213 full Explore viewer images (.webp)
-│       └── profiles/                 3,634 Ready Profiles assets (.webp + .gif)
+│       └── profiles/                 6,073 Ready Profiles assets (5,200 .webp + 873 .gif)
 └── tools/
     ├── build-site.mjs                Canonical tags, robots.txt & sitemap.xml generator
     ├── check-site.mjs                Dependency-free integrity & unit validation suite
@@ -173,14 +173,16 @@ Requires Python 3.10+, `Pillow`, `numpy`, and `ffmpeg` on `PATH` (for video prev
 python tools/ingest_profiles.py \
   --dump-root <dump-root> \
   --sources yudzuruhub,ketaksetamin,dscrdprfl \
-  --max-mb 88.0 \
-  --workers 6
+  --reuse-existing \
+  --max-mb 500.0 \
+  --workers 8
 ```
 
 Key flags:
 - `--dump-root <path>` — Directory containing scraped Telegram channel folders and `index.json` files.
 - `--sources <csv>` — Comma-separated subset of `yudzuruhub,ketaksetamin,dscrdprfl`.
-- `--max-mb <float>` — Total size ceiling (in MiB) for `public/media/profiles/` (default `88.0`).
+- `--max-mb <float>` — Total size ceiling (in MiB) for `public/media/profiles/` (default `500.0`).
+- `--reuse-existing` — Preserve already-encoded WebP/GIF files on disk (pruning orphans at the end) to avoid unnecessary Git blob churn.
 - `--no-clean` — Keep existing files in `public/media/profiles/` instead of wiping before ingest.
 
 ### 2. Run Local WD14 v3 GPU / CPU AI Tagging
@@ -239,11 +241,11 @@ To upgrade those preview-only posts to Full Kits locally:
 
 ### 4. Media Budget & WebP / GIF Optimization
 
-All media is committed directly to Git (no Git LFS), and the repository already sits near ~903 MiB in `.git` (close to GitHub's ~1 GB recommended limit). `tools/ingest_profiles.py` enforces strict optimization automatically:
+All media is committed directly to Git (no Git LFS). `tools/ingest_profiles.py` enforces compact Discord-ready encoding automatically while supporting `--reuse-existing` so unchanged assets do not duplicate Git blobs:
 
-- **Dimensions:** `thumb` `320×320` center-crop WebP · `preview` max `640px` WebP · `pfp`/`pfp2` max `512px` WebP (or `280px` GIF `<= 420 KB`) · `banner`/`banner2` max `960px` WebP (or `440px` GIF `<= 420 KB`, trimmed to 5s via `ffmpeg` palette optimization).
+- **Dimensions:** `thumb` `320×320` center-crop WebP · `preview` max `640px` WebP · `pfp`/`pfp2` max `512px` WebP (or `240px` GIF `<= 280 KB`) · `banner`/`banner2` max `960px` WebP (or `420px` GIF `<= 380 KB`, `ffmpeg` Lanczos + `palettegen=stats_mode=diff` + `bayer_scale=5:diff_mode=rectangle` + `-gifflags +transdiff`).
 - **Quality tiers:** Defaults to WebP `q72/78/82/82` (`thumb`/`preview`/`pfp`/`banner`) and automatically tightens to `q68/74/80/80` when projected media exceeds 92% of `--max-mb`.
-- **Priority:** Full Kits are encoded first (soft cap 115 MiB), followed by preview-only entries interleaved across channels until `--max-mb` is reached.
+- **Priority:** Full Kits are encoded first (newest first), followed by any remaining preview-only entries interleaved across channels until `--max-mb` is reached.
 
 ## Privacy & Rights
 

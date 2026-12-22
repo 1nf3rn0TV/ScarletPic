@@ -493,14 +493,16 @@ def open_first_rgb(path: Path) -> Image.Image | None:
         return None
 
 
-def make_compact_gif(src: Path, dst: Path, max_dim: int, max_bytes: int = 450_000) -> tuple[bool, int, int]:
+def make_compact_gif(src: Path, dst: Path, max_dim: int, max_bytes: int = 380_000) -> tuple[bool, int, int]:
     """Copy or re-encode an animated GIF/video to a compact Discord-ready GIF."""
     dst.parent.mkdir(parents=True, exist_ok=True)
-    if src.suffix.lower() == ".gif" and src.stat().st_size <= max_bytes:
+    src_is_gif = src.suffix.lower() == ".gif"
+    src_size = src.stat().st_size if src.is_file() else 0
+    if src_is_gif and 0 < src_size <= max_bytes:
         try:
             with Image.open(src) as im:
                 w, h = im.size
-            if max(w, h) <= max_dim + 64:
+            if max(w, h) <= max_dim + 120:
                 shutil.copyfile(src, dst)
                 return True, w, h
         except Exception:
@@ -510,27 +512,31 @@ def make_compact_gif(src: Path, dst: Path, max_dim: int, max_bytes: int = 450_00
     if not ffmpeg:
         return False, 0, 0
 
-    for scale_dim, fps, colors in (
-        (max_dim, 14, 128),
-        (int(max_dim * 0.8), 11, 96),
-        (int(max_dim * 0.65), 9, 64),
+    for scale_dim, fps, colors, dur in (
+        (max_dim, 12, 96, 4.0),
+        (int(max_dim * 0.85), 10, 80, 3.5),
+        (int(max_dim * 0.72), 9, 64, 3.0),
     ):
         vf = (
             f"fps={fps},scale='min({scale_dim},iw)':'min({scale_dim},ih)':force_original_aspect_ratio=decrease:flags=lanczos,"
             f"split[s0][s1];[s0]palettegen=max_colors={colors}:stats_mode=diff[p];"
-            f"[s1][p]paletteuse=dither=bayer:bayer_scale=3"
+            f"[s1][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle"
         )
         cmd = [
             ffmpeg, "-v", "error", "-y",
-            "-t", "5",
+            "-t", str(dur),
             "-i", str(src),
             "-vf", vf,
+            "-gifflags", "+transdiff",
             "-loop", "0",
             str(dst),
         ]
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=45)
         if proc.returncode == 0 and dst.is_file() and dst.stat().st_size > 100:
             if dst.stat().st_size <= max_bytes or colors == 64:
+                # Never inflate a source GIF beyond its original file size.
+                if src_is_gif and 0 < src_size < dst.stat().st_size and src_size <= max_bytes * 2:
+                    shutil.copyfile(src, dst)
                 with Image.open(dst) as im:
                     return True, im.width, im.height
     if dst.exists():
@@ -937,7 +943,12 @@ def analyze_artwork(
     return bucket, palette, palette_colors, brightness, extracted
 
 
-def process_profile(cand: dict[str, Any], out_root: Path, quality_preset: dict[str, int]) -> tuple[dict[str, Any] | None, int]:
+def process_profile(
+    cand: dict[str, Any],
+    out_root: Path,
+    quality_preset: dict[str, int],
+    reuse_existing: bool = False,
+) -> tuple[dict[str, Any] | None, int]:
     """Encode media files and build the contract-compliant profile dict. Returns (profile_dict, total_bytes)."""
     source = cand["source"]
     pid = cand["id"]
@@ -956,32 +967,59 @@ def process_profile(cand: dict[str, Any], out_root: Path, quality_preset: dict[s
 
     total_bytes = 0
 
-    # 1. Thumb (320x320 WebP)
+    # 1. Thumb (320x320 WebP) — preserve existing file untouched when reusing
     thumb_path = dest_dir / f"{pid}-thumb.webp"
-    save_webp(preview_img, thumb_path, (320, 320), quality_preset["thumb"], crop_square=True)
+    if not (reuse_existing and thumb_path.is_file() and thumb_path.stat().st_size > 100):
+        save_webp(preview_img, thumb_path, (320, 320), quality_preset["thumb"], crop_square=True)
     total_bytes += thumb_path.stat().st_size
 
-    # 2. Preview (max 640px WebP)
+    # 2. Preview (max 640px WebP) — preserve existing file untouched when reusing
     preview_path = dest_dir / f"{pid}-preview.webp"
-    save_webp(preview_img, preview_path, (640, 640), quality_preset["preview"], crop_square=False)
+    if not (reuse_existing and preview_path.is_file() and preview_path.stat().st_size > 100):
+        save_webp(preview_img, preview_path, (640, 640), quality_preset["preview"], crop_square=False)
     total_bytes += preview_path.stat().st_size
 
-    def encode_asset(slot: str, src_path: Path | None, rgb_img: Image.Image | None, max_dim: int, gif_dim: int) -> tuple[str | None, int | None, int | None, int]:
+    def encode_asset(
+        slot: str,
+        src_path: Path | None,
+        rgb_img: Image.Image | None,
+        max_dim: int,
+        gif_dim: int,
+        gif_max_bytes: int,
+    ) -> tuple[str | None, int | None, int | None, int]:
         if not src_path or rgb_img is None:
             return None, None, None, 0
-        if is_animated_file(src_path):
-            gif_dst = dest_dir / f"{pid}-{slot}.gif"
-            ok, gw, gh = make_compact_gif(src_path, gif_dst, max_dim=gif_dim, max_bytes=420_000)
-            if ok:
-                return f"media/profiles/{source}/{gif_dst.name}", gw, gh, gif_dst.stat().st_size
+        gif_dst = dest_dir / f"{pid}-{slot}.gif"
         webp_dst = dest_dir / f"{pid}-{slot}.webp"
+        if is_animated_file(src_path):
+            if reuse_existing and gif_dst.is_file() and gif_dst.stat().st_size > 100:
+                try:
+                    with Image.open(gif_dst) as im:
+                        gw, gh = im.size
+                    webp_dst.unlink(missing_ok=True)
+                    return f"media/profiles/{source}/{gif_dst.name}", gw, gh, gif_dst.stat().st_size
+                except Exception:
+                    pass
+            ok, gw, gh = make_compact_gif(src_path, gif_dst, max_dim=gif_dim, max_bytes=gif_max_bytes)
+            if ok:
+                webp_dst.unlink(missing_ok=True)
+                return f"media/profiles/{source}/{gif_dst.name}", gw, gh, gif_dst.stat().st_size
+        if reuse_existing and webp_dst.is_file() and webp_dst.stat().st_size > 100:
+            try:
+                with Image.open(webp_dst) as im:
+                    w, h = im.size
+                gif_dst.unlink(missing_ok=True)
+                return f"media/profiles/{source}/{webp_dst.name}", w, h, webp_dst.stat().st_size
+            except Exception:
+                pass
         w, h = save_webp(rgb_img, webp_dst, (max_dim, max_dim), quality_preset[slot.rstrip("2")], crop_square=False)
+        gif_dst.unlink(missing_ok=True)
         return f"media/profiles/{source}/{webp_dst.name}", w, h, webp_dst.stat().st_size
 
-    pfp_rel, pfp_w, pfp_h, b_pfp = encode_asset("pfp", paths["pfp"], pfp_img, 512, 280)
-    banner_rel, ban_w, ban_h, b_ban = encode_asset("banner", paths["banner"], banner_img, 960, 440)
-    pfp2_rel, _, _, b_pfp2 = encode_asset("pfp2", paths["pfp2"], pfp2_img, 512, 280)
-    banner2_rel, _, _, b_ban2 = encode_asset("banner2", paths["banner2"], banner2_img, 960, 440)
+    pfp_rel, pfp_w, pfp_h, b_pfp = encode_asset("pfp", paths["pfp"], pfp_img, 512, 240, 280_000)
+    banner_rel, ban_w, ban_h, b_ban = encode_asset("banner", paths["banner"], banner_img, 960, 420, 380_000)
+    pfp2_rel, _, _, b_pfp2 = encode_asset("pfp2", paths["pfp2"], pfp2_img, 512, 240, 280_000)
+    banner2_rel, _, _, b_ban2 = encode_asset("banner2", paths["banner2"], banner2_img, 960, 420, 380_000)
     total_bytes += b_pfp + b_ban + b_pfp2 + b_ban2
 
     has_kit = bool(pfp_rel and banner_rel)
@@ -1070,9 +1108,10 @@ def main() -> None:
         default="yudzuruhub,ketaksetamin,dscrdprfl",
         help="Comma-separated channel keys to ingest",
     )
-    parser.add_argument("--max-mb", type=float, default=88.0, help="Target max MB for public/media/profiles/")
-    parser.add_argument("--workers", type=int, default=min(6, os.cpu_count() or 4))
+    parser.add_argument("--max-mb", type=float, default=500.0, help="Target max MB for public/media/profiles/")
+    parser.add_argument("--workers", type=int, default=min(8, os.cpu_count() or 4))
     parser.add_argument("--no-clean", action="store_true", help="Do not wipe public/media/profiles/ before ingest")
+    parser.add_argument("--reuse-existing", action="store_true", help="Preserve already-encoded WebP/GIF files to avoid Git blob churn")
     args = parser.parse_args()
 
     requested = [s.strip() for s in args.sources.split(",") if s.strip() in SOURCES_META]
@@ -1080,7 +1119,7 @@ def main() -> None:
         raise SystemExit("No valid sources specified.")
 
     out_media = PUBLIC / "media/profiles"
-    if not args.no_clean and out_media.exists():
+    if not args.no_clean and not args.reuse_existing and out_media.exists():
         shutil.rmtree(out_media)
     out_media.mkdir(parents=True, exist_ok=True)
 
@@ -1137,24 +1176,52 @@ def main() -> None:
 
     # Process in chunks so we stop cleanly as soon as we approach the disk/repo budget
     chunk_size = max(16, args.workers * 4)
+    done_count = 0
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         for start in range(0, len(ordered), chunk_size):
             batch = ordered[start : start + chunk_size]
-            results = list(pool.map(lambda c: process_profile(c, out_media, quality_preset), batch))
+            results = list(
+                pool.map(
+                    lambda c: process_profile(c, out_media, quality_preset, reuse_existing=args.reuse_existing),
+                    batch,
+                )
+            )
             budget_hit = False
             for rec, nbytes in results:
                 if rec is None:
                     continue
-                if used_bytes + nbytes > max_bytes and not (rec["hasKit"] and used_bytes + nbytes <= int(115 * 1024 * 1024)):
+                if used_bytes + nbytes > max_bytes:
                     delete_profile_files(rec)
                     dropped_budget += 1
                     budget_hit = True
                     continue
                 kept.append(rec)
                 used_bytes += nbytes
+            done_count += len(batch)
+            if done_count % 128 < chunk_size or done_count >= len(ordered):
+                print(
+                    f"[ingest] {done_count}/{len(ordered)} processed | kept={len(kept)} | "
+                    f"used={used_bytes / (1024 * 1024):.1f} MB | dropped={dropped_budget}",
+                    flush=True,
+                )
             if budget_hit and not any(c["hasKit"] for c in ordered[start + chunk_size :]):
                 dropped_budget += len(ordered) - (start + len(batch))
                 break
+
+    # Prune any orphaned files left in public/media/profiles when reusing existing directory
+    referenced_paths = {
+        (PUBLIC / rec[k]).resolve()
+        for rec in kept
+        for k in ("thumb", "preview", "pfp", "banner", "pfp2", "banner2")
+        if rec.get(k)
+    }
+    pruned = 0
+    for f in out_media.rglob("*"):
+        if f.is_file() and f.resolve() not in referenced_paths:
+            f.unlink(missing_ok=True)
+            pruned += 1
+    if pruned:
+        print(f"[ingest] Pruned {pruned} orphaned files in public/media/profiles/", flush=True)
 
     # Final ordering: Full Kits first, then newest date/id
     kept.sort(key=lambda r: (0 if r["hasKit"] else 1, r["date"] or "", r["id"]), reverse=False)
