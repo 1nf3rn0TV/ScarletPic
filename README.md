@@ -1,8 +1,8 @@
-# ScarletPic
+# lucidity.lat (ScarletPic)
 
 **Live site:** [https://lucidity.lat](https://lucidity.lat) · **Profile Builder Studio:** [https://lucidity.lat/?view=builder](https://lucidity.lat/?view=builder) · **Ready Profiles:** [https://lucidity.lat/?view=profiles](https://lucidity.lat/?view=profiles)
 
-ScarletPic is a fast, buildless static web app with dark crimson glass styling hosted on **Cloudflare Pages** with media served from **Cloudflare R2** (`https://media.lucidity.lat`). It combines **84,902** AI-tagged assets across **5 curated collections** and an interactive **AI Profile Builder Studio** in one unified interface:
+**lucidity.lat** (repository `ScarletPic`) is a fast, buildless static web app with dark crimson glass styling hosted on **Cloudflare Pages** with media served from **Cloudflare R2** (`https://media.lucidity.lat`). It combines **84,902** AI-tagged assets across **5 curated collections** and an interactive **AI Profile Builder Studio** in one full-viewport interface:
 
 - **PFPs** — **65,570** curated WebP/GIF avatars across **12** color groups, **3** palette classes, **6,039** grouped posts, and **1,016,141** WD14 v3 AI tag predictions across **7** sharded JSON files.
 - **Ready Profiles** — **2,963** Discord profile themes (**2,945** downloadable Full Kits — **99.4%**, including **363** paired couple kits and **807** animated GIF kits — plus **7** partial kits and **11** preview-only entries) across **7** curated sources, with **76,486** WD14 v3 AI tag predictions.
@@ -32,6 +32,7 @@ ScarletPic is a fast, buildless static web app with dark crimson glass styling h
 
 ## Highlights
 
+- **Edge-to-Edge Full-Viewport UI & Floating Dock** — Undocked glass header featuring the bespoke **lucidity.lat** prism-star mark, dead-centered icon navigation that smoothly expands to reveal the active section's word and count on selection, frame-rate-independent lerp + scroll-velocity-extrapolation auto-hide/reappear, a collapsible animated floating Filters sidebar (`F` / `Esc`), and live hover-to-play animated `.gif` previews across PFPs, Banners, Matching Pairs, and Ready Profiles.
 - **AI Profile Builder Studio (`?view=builder`)** — Describe a vibe in French or English (e.g., `sombre vampire anime rouge`, `clean irl monochrome girl`, `cute pastel pink cat animated`) or trigger `@Presets` and `/commands` inside the WebGL2 fluted-glass **PromptBar**. A private server-side **Cloudflare Pages Function** (`/api/compose`) translates prompts via **Workers AI** into structured style, color, mood tag, animation, and Nitro hex specs, pairing PFPs and Banners with perceptual CIELAB/HSV harmony scoring and animating reveals through the WebGL2 **RefineFrame** mipmap shader.
 - **Interactive Live Discord Nitro Profile Card** — Inspect any Ready Profile or Builder combo in **Live Card**, **Mockup**, or **Side by Side** mode (desktop `>= 1020px`), with a **Partner 1 / Partner 2** switcher on paired couple kits, one-click `#RRGGBB` hex copy, live color pickers, **Swap**, and **Reset**.
 - **Discord-Ready Downloads** — Static WebP assets download as lossless **PNG** via CORS-safe client-side `<canvas>` conversion (single asset or one-click full kit), while animated assets download directly as **GIF** so Discord preserves animation.

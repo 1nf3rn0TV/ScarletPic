@@ -220,9 +220,9 @@ async function blobToPng(blob) {
 export async function downloadMediaAsset(assetUrl, baseFilename, {format = 'png'} = {}) {
   const resolvedUrl = mediaUrl(assetUrl);
   if (!resolvedUrl) throw new Error('Asset URL is missing.');
-  const safeBase = String(baseFilename || 'ScarletPic-asset')
+  const safeBase = String(baseFilename || 'lucidity-asset')
     .replace(/[^a-zA-Z0-9._-]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'ScarletPic-asset';
+    .replace(/^-+|-+$/g, '') || 'lucidity-asset';
 
   const response = await fetch(resolvedUrl, {mode: 'cors'});
   if (!response.ok) throw new Error('Could not fetch asset for download.');

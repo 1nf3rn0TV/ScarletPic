@@ -1,6 +1,6 @@
-# ScarletPic — Technical & AI Context Guide
+# lucidity.lat (ScarletPic) — Technical & AI Context Guide
 
-This document is the authoritative engineering reference for developers and AI agents resuming work on **ScarletPic** (`https://github.com/1nf3rn0TV/ScarletPic`, deployed on **Cloudflare Pages** at `https://lucidity.lat` / `https://scarletpic.pages.dev`, with binary media served from **Cloudflare R2** at `https://media.lucidity.lat`). Every path, command, schema, and invariant below reflects the actual checked-in codebase.
+This document is the authoritative engineering reference for developers and AI agents resuming work on **lucidity.lat** (repo `https://github.com/1nf3rn0TV/ScarletPic`, deployed on **Cloudflare Pages** at `https://lucidity.lat` / `https://scarletpic.pages.dev`, with binary media served from **Cloudflare R2** at `https://media.lucidity.lat`). Every path, command, schema, and invariant below reflects the actual checked-in codebase.
 
 ---
 
@@ -61,7 +61,7 @@ Run `npm run check` or `node tools/check-site.mjs --remote-media --require-compl
 4. **Local vs Remote Media Mode**
    - When `--remote-media` is passed OR (`site.config.json` defines `mediaBase` and `public/media/` is absent), local disk existence checks for media files are skipped while strict relative `media/...` format checks remain enforced across every dataset.
 5. **Static HTML, JS, CSS, Cloudflare Pages & Builder Checks**
-   - `public/index.html` contains `<title>ScarletPic`, zero static `<img ... src=...>`, zero duplicate `id="..."` attributes, and every literal `$('#some-id')` across `app.js`, `profiles_ui.js`, `collections_ui.js`, `builder_ui.js`, `prompt_bar.js`, and `refine_frame.js` exists in `public/index.html`.
+   - `public/index.html` contains `<title>lucidity.lat`, zero static `<img ... src=...>`, zero duplicate `id="..."` attributes, and every literal `$('#some-id')` across `app.js`, `profiles_ui.js`, `collections_ui.js`, `builder_ui.js`, `prompt_bar.js`, and `refine_frame.js` exists in `public/index.html`.
    - **Banned-substring guard:** Case-insensitive regex scans all served HTML/JS/CSS and all 5 collection JSON datasets to guarantee zero legacy attribution/platform substrings (`BANNED_SUBSTRINGS` in `tools/ingest_profiles.py` and `tools/tag_collection_ai.py`) appear anywhere.
    - **Required literals in `app.js`:** `rootMargin:'0px',threshold:.01`, `while(activeLoads<4&&queue.length)`, `button.dataset.visible!=='true'`, and `fetchMergedAi(aiSpec, fieldKey)`.
    - **No redirects:** `netlify.toml` and all served files must not contain `[[redirects]]`, `http-equiv="refresh"`, `location.assign(`, or `location.replace(`.

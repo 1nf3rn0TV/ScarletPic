@@ -187,11 +187,12 @@ const activeCategory = () => {
 };
 
 let pageView = paginateRows([], state.page, state.pageSize);
-const viewport = $('#gallery-viewport'), grid = $('#gallery-grid');
+const viewport = $('#gallery-viewport'), scrollContent = $('#gallery-scroll-content'), grid = $('#gallery-grid');
 const cards = new Map();
 let layout = {columns: 1, width: 200, mediaHeight: 200, rowHeight: 252, gap: 16, aspect: 1}, lenis, renderPending = false;
 let tagOptions = [], renderedFilterMode = null, openMenu = null, activeLoads = 0, queue = [], currentImage = null, viewerToken = 0;
 let toastTimer = null, toastStarted = 0, toastRemaining = 3500;
+let sidebarOpen = false;
 
 function persist() {
   try {
@@ -870,7 +871,11 @@ function applyFilters(reset = true, resetPage = reset) {
   pageView = paginateRows(activeList, state.page, state.pageSize);
   state.page = pageView.page; state.pageSize = pageView.pageSize;
   syncURL(); updateHeader(); updateFilterTriggers(); renderActiveFilters();
-  if (reset) { if (lenis) lenis.scrollTo(0, {immediate: true}); else viewport.scrollTop = 0; }
+  if (reset) {
+    if (lenis) lenis.scrollTo(0, {immediate: true});
+    else viewport.scrollTop = 0;
+    headerController.reveal(true);
+  }
   for (const card of cards.values()) destroyCard(card); cards.clear();
   calculateLayout();
   const empty = activeList.length === 0;
@@ -949,8 +954,7 @@ function updateHeader() {
   const activeBrowse = $('.nav-track [data-view].active');
   if (activeBrowse) {
     glider.classList.remove('hidden-glider');
-    glider.style.width = `${activeBrowse.offsetWidth}px`;
-    glider.style.transform = `translateX(${activeBrowse.offsetLeft}px)`;
+    trackNavGlider(!booted);
     if (innerWidth <= 760) activeBrowse.scrollIntoView({inline: 'center', block: 'nearest'});
   } else {
     glider.classList.add('hidden-glider');
@@ -1005,6 +1009,15 @@ function renderPagination() {
   $('#page-size-label').textContent = `${pageView.pageSize} / page`;
   $('#page-previous').disabled = pageView.page <= 1;
   $('#page-next').disabled = pageView.page >= pageView.pageCount;
+
+  const miniPager = $('#mini-pager');
+  if (miniPager) {
+    miniPager.hidden = pageView.pageCount <= 1;
+    $('#mini-page-label').textContent = `${pageView.page} / ${pageView.pageCount}`;
+    $('#mini-prev').disabled = pageView.page <= 1;
+    $('#mini-next').disabled = pageView.page >= pageView.pageCount;
+  }
+
   const container = $('#page-numbers'), glider = $('#page-glider');
   $$('button,.page-ellipsis', container).forEach(element => element.remove());
   const radius = innerWidth < 761 ? 1 : 2;
@@ -1027,6 +1040,8 @@ function renderPagination() {
 function goToPage(page) { state.page = page; applyFilters(true, false); viewport.focus({preventScroll: true}); }
 $('#page-previous').addEventListener('click', () => goToPage(state.page - 1));
 $('#page-next').addEventListener('click', () => goToPage(state.page + 1));
+$('#mini-prev').addEventListener('click', () => goToPage(state.page - 1));
+$('#mini-next').addEventListener('click', () => goToPage(state.page + 1));
 const pageSizeDefinition = {key: 'pageSize', label: 'Items per page', options: () => [48, 96, 192].map(value => ({value, label: `${value} per page`}))};
 $('#page-size-trigger').addEventListener('click', () => { const trigger = $('#page-size-trigger'); if (openMenu?.trigger === trigger) closeMenu(); else showMenu(pageSizeDefinition, trigger); });
 $('#page-size-trigger').addEventListener('keydown', event => { if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); showMenu(pageSizeDefinition, event.currentTarget); } });
@@ -1063,10 +1078,19 @@ function renderActiveFilters() {
               ['tag', niceTag(state.tag)],
               ['source', sourcesMeta?.[state.source]?.label || titleCase(state.source)]
             ];
+  let activeFilterCount = 0;
   for (const [key, label] of chips) {
     if (!state[key]) continue;
+    activeFilterCount++;
     const button = document.createElement('button'); button.className = 'active-filter'; button.title = `Remove ${key} filter`; button.innerHTML = `${escapeHTML(label)} ${icon('x')}`;
     button.addEventListener('click', () => { state[key] = ''; applyFilters(); }); target.append(button);
+  }
+  const badge = $('#filter-badge');
+  const toggleBtn = $('#filter-toggle');
+  if (badge && toggleBtn) {
+    badge.textContent = String(activeFilterCount);
+    badge.hidden = activeFilterCount === 0;
+    toggleBtn.classList.toggle('has-active', activeFilterCount > 0);
   }
 }
 
@@ -1218,32 +1242,32 @@ function calculateLayout() {
   const cat = activeCategory();
   const mobile = innerWidth < 761;
   const compact = state.density === 'compact';
-  const width = Math.max(100, viewport.clientWidth - 5);
-  const gap = mobile ? 11 : 17;
+  const width = Math.max(100, grid.clientWidth || (Math.min(1920, viewport.clientWidth) - (mobile ? 24 : 44)));
+  const gap = mobile ? 10 : 16;
 
   let aspect = 1.0;
-  let target = compact ? (mobile ? 115 : 160) : (mobile ? 170 : 216);
+  let target = compact ? (mobile ? 115 : 164) : (mobile ? 170 : 228);
   let minCols = 2;
-  let captionExtra = mobile ? 46 : 52;
+  let captionExtra = mobile ? 41 : 45;
 
   if (cat === 'profiles') {
     aspect = 1.0;
-    captionExtra = mobile ? 54 : 60;
+    captionExtra = mobile ? 48 : 52;
   } else if (cat === 'matching' || cat === 'combos') {
     aspect = 1.65;
-    target = compact ? (mobile ? 165 : 245) : (mobile ? 300 : 340);
+    target = compact ? (mobile ? 165 : 250) : (mobile ? 300 : 350);
     minCols = mobile && !compact ? 1 : 2;
-    captionExtra = mobile ? 48 : 54;
+    captionExtra = mobile ? 42 : 46;
   } else if (cat === 'banners') {
     aspect = 2.2;
-    target = compact ? (mobile ? 210 : 280) : (mobile ? 320 : 380);
+    target = compact ? (mobile ? 210 : 290) : (mobile ? 320 : 395);
     minCols = mobile ? 1 : 2;
-    captionExtra = mobile ? 50 : 56;
+    captionExtra = mobile ? 44 : 48;
   } else if (cat === 'wallpapers') {
     aspect = 0.58;
-    target = compact ? (mobile ? 112 : 155) : (mobile ? 165 : 210);
+    target = compact ? (mobile ? 112 : 158) : (mobile ? 165 : 216);
     minCols = 2;
-    captionExtra = mobile ? 46 : 52;
+    captionExtra = mobile ? 41 : 45;
   }
 
   const columns = Math.max(minCols, Math.floor((width + gap) / (target + gap)));
@@ -1258,14 +1282,20 @@ function calculateLayout() {
 }
 
 function scheduleRender() { if (renderPending) return; renderPending = true; requestAnimationFrame(() => { renderPending = false; renderWindow(); }); }
-viewport.addEventListener('scroll', scheduleRender, {passive: true});
+viewport.addEventListener('scroll', () => {
+  scheduleRender();
+  headerController.onScroll(viewport.scrollTop);
+}, {passive: true});
 
 function renderWindow() {
   if (!booted) return;
   const cat = activeCategory();
   const totalCount = getActiveFilteredList().length;
-  const firstRow = Math.max(0, Math.floor(viewport.scrollTop / layout.rowHeight) - 1);
-  const lastRow = Math.min(Math.ceil(pageView.items.length / layout.columns), Math.ceil((viewport.scrollTop + viewport.clientHeight) / layout.rowHeight) + 1);
+  const gridTop = grid.offsetTop;
+  const scrollOffset = Math.max(0, viewport.scrollTop - gridTop);
+  const visibleEnd = Math.max(0, viewport.scrollTop + viewport.clientHeight - gridTop);
+  const firstRow = Math.max(0, Math.floor(scrollOffset / layout.rowHeight) - 1);
+  const lastRow = Math.min(Math.ceil(pageView.items.length / layout.columns), Math.ceil(visibleEnd / layout.rowHeight) + 1);
   const first = firstRow * layout.columns, last = Math.min(pageView.items.length, lastRow * layout.columns), needed = new Set();
   for (let index = first; index < last; index++) {
     const row = pageView.items[index]; needed.add(row.id); let card = cards.get(row.id);
@@ -1303,7 +1333,11 @@ function renderWindow() {
       } else {
         card = createCard(row);
       }
-      cards.set(row.id, card); grid.append(card); imageObserver.observe($('.image-open', card));
+      cards.set(row.id, card);
+      grid.append(card);
+      const openBtn = $('.image-open', card);
+      imageObserver.observe(openBtn);
+      if (openBtn.classList.contains('has-gif')) bindGifHover(openBtn);
     }
     card.style.setProperty('--card-width', `${layout.width}px`);
     card.style.setProperty('--card-height', `${layout.rowHeight}px`);
@@ -1317,12 +1351,120 @@ function renderWindow() {
   viewport.dataset.rendered = String(cards.size);
 }
 
+function startGifPreview(button) {
+  if (!button?.isConnected || button.classList.contains('failed')) return;
+  const anim1 = button.dataset.animSrc || '';
+  const anim2 = button.dataset.animSrc2 || '';
+  if (!anim1 && !anim2) return;
+
+  const token = (button._gifToken = (button._gifToken || 0) + 1);
+  if (button._gifCleanupTimer) {
+    clearTimeout(button._gifCleanupTimer);
+    button._gifCleanupTimer = null;
+  }
+
+  const halves = $$('.matching-half', button);
+  if (halves.length >= 2) {
+    const sources = [anim1, anim2];
+    let pending = 0;
+    for (let i = 0; i < 2; i++) {
+      const src = sources[i];
+      if (!src) continue;
+      pending++;
+      let gifImg = $('.gif-preview', halves[i]);
+      if (!gifImg) {
+        gifImg = document.createElement('img');
+        gifImg.className = 'gif-preview';
+        gifImg.alt = '';
+        gifImg.decoding = 'async';
+        gifImg.setAttribute('aria-hidden', 'true');
+        halves[i].append(gifImg);
+      }
+      const onReady = () => {
+        if (!button.isConnected || button._gifToken !== token) return;
+        gifImg.classList.add('ready');
+        button.classList.add('gif-playing');
+        pending--;
+        if (pending <= 0) button.classList.remove('gif-loading');
+      };
+      gifImg.onload = onReady;
+      gifImg.onerror = () => {
+        if (button._gifToken !== token) return;
+        pending--;
+        if (pending <= 0) button.classList.remove('gif-loading');
+      };
+      if (gifImg.getAttribute('src') !== src) {
+        gifImg.classList.remove('ready');
+        gifImg.src = src;
+      }
+      if (gifImg.complete && gifImg.naturalWidth > 0) onReady();
+    }
+    if (pending > 0) button.classList.add('gif-loading');
+    return;
+  }
+
+  let gifImg = $('.gif-preview', button);
+  if (!gifImg) {
+    gifImg = document.createElement('img');
+    gifImg.className = 'gif-preview';
+    gifImg.alt = '';
+    gifImg.decoding = 'async';
+    gifImg.setAttribute('aria-hidden', 'true');
+    const baseImg = $('img:not(.gif-preview)', button);
+    if (baseImg) baseImg.after(gifImg);
+    else button.append(gifImg);
+  }
+  const onReady = () => {
+    if (!button.isConnected || button._gifToken !== token) return;
+    button.classList.remove('gif-loading');
+    button.classList.add('gif-playing');
+  };
+  gifImg.onload = onReady;
+  gifImg.onerror = () => {
+    if (button._gifToken === token) button.classList.remove('gif-loading');
+  };
+  button.classList.add('gif-loading');
+  if (gifImg.getAttribute('src') !== anim1) gifImg.src = anim1;
+  if (gifImg.complete && gifImg.naturalWidth > 0) onReady();
+}
+
+function stopGifPreview(button, immediate = false) {
+  if (!button) return;
+  const token = (button._gifToken = (button._gifToken || 0) + 1);
+  if (button._gifCleanupTimer) {
+    clearTimeout(button._gifCleanupTimer);
+    button._gifCleanupTimer = null;
+  }
+  button.classList.remove('gif-loading', 'gif-playing');
+  const teardown = () => {
+    if (!immediate && button._gifToken !== token) return;
+    for (const img of $$('.gif-preview', button)) {
+      img.onload = img.onerror = null;
+      img.removeAttribute('src');
+      img.remove();
+    }
+  };
+  if (immediate) teardown();
+  else button._gifCleanupTimer = setTimeout(teardown, 240);
+}
+
+function bindGifHover(button) {
+  button.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'touch') return;
+    startGifPreview(button);
+  });
+  button.addEventListener('pointerleave', () => stopGifPreview(button));
+  button.addEventListener('focus', () => startGifPreview(button));
+  button.addEventListener('blur', () => stopGifPreview(button));
+}
+
 function createCard(row) {
   const card = document.createElement('article'); card.className = 'image-card'; card.dataset.id = row.id; card.setAttribute('role', 'listitem');
   const isSaved = savedByCategory.pfps.has(row.id);
   const thumbSrc = mediaUrl(pfpThumbPath(row));
   const animated = isPfpAnimated(row);
-  card.innerHTML = `<button class="image-open" aria-label="Open ${escapeHTML(row.name)}" data-id="${escapeHTML(row.id)}" data-thumb-src="${escapeHTML(thumbSrc)}"><span class="skeleton" aria-hidden="true"></span><img width="320" height="320" alt="${escapeHTML(row.name)}" decoding="async"><span class="card-error">${icon('refresh')} Retry image</span>${animated ? '<span class="profile-badges" aria-hidden="true"><span class="p-badge p-badge-anim">GIF</span></span>' : ''}</button><div class="card-caption"><div class="caption-meta"><span class="card-name">${escapeHTML(row.name)}</span><span class="card-palette">${paletteNames[row.palette] || titleCase(row.color)}</span></div><button class="card-save ${isSaved ? 'saved' : ''}" aria-label="${isSaved ? 'Unsave' : 'Save'} ${escapeHTML(row.name)}" aria-pressed="${isSaved}">${icon('heart')}</button></div>`;
+  const animSrc = animated ? mediaUrl(pfpImagePath(row)) : '';
+  card.innerHTML = `<button class="image-open${animated ? ' has-gif' : ''}" aria-label="Open ${escapeHTML(row.name)}" data-id="${escapeHTML(row.id)}" data-thumb-src="${escapeHTML(thumbSrc)}"${animSrc ? ` data-anim-src="${escapeHTML(animSrc)}"` : ''}><span class="skeleton" aria-hidden="true"></span><img width="320" height="320" alt="${escapeHTML(row.name)}" decoding="async"><span class="card-error">${icon('refresh')} Retry image</span>${animated ? '<span class="profile-badges" aria-hidden="true"><span class="p-badge p-badge-anim">GIF</span></span>' : ''}</button><div class="card-caption"><div class="caption-meta"><span class="card-name">${escapeHTML(row.name)}</span><span class="card-palette">${paletteNames[row.palette] || titleCase(row.color)}</span></div><button class="card-save ${isSaved ? 'saved' : ''}" aria-label="${isSaved ? 'Unsave' : 'Save'} ${escapeHTML(row.name)}" aria-pressed="${isSaved}">${icon('heart')}</button></div>`;
   $('.image-open', card).addEventListener('click', event => { if (event.currentTarget.classList.contains('failed')) enqueueThumb(event.currentTarget, true); else openViewer(row); });
   $('.card-save', card).addEventListener('click', () => toggleSavedInCategory('pfps', row.id));
   return card;
@@ -1369,6 +1511,7 @@ function createComboCard(combo) {
 function destroyCard(card) {
   const button = $('.image-open', card);
   imageObserver.unobserve(button);
+  stopGifPreview(button, true);
   button._release?.();
   for (const image of $$('img', button)) {
     image.onload = image.onerror = null;
@@ -1395,7 +1538,7 @@ function pumpImages() {
     if(!button.isConnected||button.dataset.visible!=='true')continue;
     const bounds = button.getBoundingClientRect(), visible = viewport.getBoundingClientRect();
     if (bounds.bottom <= visible.top || bounds.top >= visible.bottom || bounds.right <= visible.left || bounds.left >= visible.right) continue;
-    const images = $$('img', button);
+    const images = $$('img:not(.gif-preview)', button);
     let released = false; activeLoads++; button.dataset.fetching = 'true'; button.classList.remove('failed');
     const release = () => { if (released) return; released = true; activeLoads--; button.dataset.fetching = 'false'; button._release = null; queueMicrotask(pumpImages); };
     button._release = release;
@@ -1684,21 +1827,210 @@ function switchView(nextView) {
   activateCategoryAndRender(prevCat);
 }
 
-let navHoverTimer;
+// Smooth lerp nav glider that tracks unfolding active word width frame-by-frame
+let navGliderState = {x: 4, w: 42, initialized: false, raf: 0, lastTs: 0, trackUntil: 0};
+function trackNavGlider(snap = false) {
+  const glider = $('#nav-glider');
+  const activeBrowse = $('.nav-track [data-view].active');
+  if (!glider || !activeBrowse) return;
+  if (snap || !navGliderState.initialized) {
+    navGliderState.x = activeBrowse.offsetLeft;
+    navGliderState.w = activeBrowse.offsetWidth;
+    navGliderState.initialized = true;
+    glider.classList.add('is-instant');
+    glider.style.width = `${navGliderState.w}px`;
+    glider.style.transform = `translateX(${navGliderState.x}px)`;
+    return;
+  }
+  glider.classList.add('is-instant');
+  navGliderState.trackUntil = Math.max(navGliderState.trackUntil, performance.now() + 480);
+  if (navGliderState.raf) return;
+  navGliderState.lastTs = performance.now();
+  const step = now => {
+    navGliderState.raf = 0;
+    const targetBtn = $('.nav-track [data-view].active');
+    if (!targetBtn) return;
+    const dt = Math.min(0.05, Math.max(0.001, (now - navGliderState.lastTs) / 1000));
+    navGliderState.lastTs = now;
+    const alpha = 1 - Math.exp(-dt * 20);
+    const tx = targetBtn.offsetLeft;
+    const tw = targetBtn.offsetWidth;
+    navGliderState.x += (tx - navGliderState.x) * alpha;
+    navGliderState.w += (tw - navGliderState.w) * alpha;
+    glider.style.width = `${navGliderState.w.toFixed(2)}px`;
+    glider.style.transform = `translateX(${navGliderState.x.toFixed(2)}px)`;
+    if (now < navGliderState.trackUntil || Math.abs(tx - navGliderState.x) > 0.25 || Math.abs(tw - navGliderState.w) > 0.25) {
+      navGliderState.raf = requestAnimationFrame(step);
+    } else {
+      navGliderState.x = tx;
+      navGliderState.w = tw;
+      glider.style.width = `${tw}px`;
+      glider.style.transform = `translateX(${tx}px)`;
+    }
+  };
+  navGliderState.raf = requestAnimationFrame(step);
+}
+if (typeof ResizeObserver !== 'undefined') {
+  const navTrackEl = $('.nav-track');
+  if (navTrackEl) {
+    new ResizeObserver(() => { if (booted) trackNavGlider(false); }).observe(navTrackEl);
+  }
+}
+
+// Floating undocked header with frame-rate independent lerp + scroll velocity extrapolation
+const headerController = (() => {
+  const topbar = $('#topbar');
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  let currentY = 0;
+  let targetY = 0;
+  let velocity = 0;
+  let glideMomentum = 0;
+  let lastScrollTop = 0;
+  let scrollAccum = 0;
+  let hidden = false;
+  let pointerNearTop = false;
+  let headerHovered = false;
+  let headerFocused = false;
+  let raf = 0;
+  let lastTs = 0;
+  const hideDist = () => Math.max(88, (topbar?.offsetHeight || 56) + 32);
+
+  function applyTransform() {
+    if (!topbar) return;
+    const maxHide = hideDist();
+    const renderY = clamp(currentY + glideMomentum, -maxHide - 6, 6);
+    const progress = clamp(Math.abs(Math.min(0, renderY)) / maxHide, 0, 1);
+    const scale = 1 - progress * 0.042;
+    const opacity = clamp(1 - Math.pow(progress, 1.3), 0, 1);
+    topbar.style.transform = `translate3d(-50%, ${renderY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+    topbar.style.opacity = opacity.toFixed(3);
+    topbar.classList.toggle('is-hidden', progress > 0.84);
+  }
+
+  function ensureLoop() {
+    if (raf) return;
+    lastTs = performance.now();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function tick(now) {
+    raf = 0;
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    const speed = hidden ? 9.2 : 13.5;
+    const alpha = 1 - Math.exp(-dt * speed);
+    currentY += (targetY - currentY) * alpha;
+    glideMomentum *= Math.exp(-dt * 11);
+    velocity *= Math.exp(-dt * 10);
+    applyTransform();
+    if (Math.abs(targetY - currentY) > 0.12 || Math.abs(glideMomentum) > 0.08) {
+      raf = requestAnimationFrame(tick);
+    } else {
+      currentY = targetY;
+      glideMomentum = 0;
+      applyTransform();
+    }
+  }
+
+  function isPinnedOpen() {
+    return headerHovered || headerFocused || pointerNearTop || sidebarOpen || Boolean(openMenu);
+  }
+
+  function onScroll(scrollTop) {
+    if (!topbar) return;
+    const st = Math.max(0, scrollTop || 0);
+    const delta = st - lastScrollTop;
+    lastScrollTop = st;
+    topbar.classList.toggle('is-scrolled', st > 22);
+
+    if (Math.abs(delta) < 0.1) return;
+    velocity = velocity * 0.7 + delta * 0.3;
+    const extrapolatedTop = st + velocity * 4.5;
+
+    if (st <= 24 || isPinnedOpen()) {
+      hidden = false;
+      scrollAccum = 0;
+      targetY = 0;
+      glideMomentum = clamp(-velocity * 0.18, -4, 4);
+      ensureLoop();
+      return;
+    }
+
+    if (delta > 0) {
+      scrollAccum = Math.max(0, scrollAccum) + delta;
+      if (extrapolatedTop > 72 && scrollAccum > 16) {
+        if (!hidden) {
+          hidden = true;
+          glideMomentum = clamp(-velocity * 0.34, -10, 0);
+        }
+        targetY = -hideDist();
+      } else if (!hidden) {
+        // Subtle velocity-coupled anticipation drift before full undock hide
+        targetY = -Math.min(12, scrollAccum * 0.55);
+      }
+    } else {
+      scrollAccum = Math.min(0, scrollAccum) + delta;
+      if (scrollAccum < -8 || -velocity > 5.5) {
+        if (hidden) {
+          hidden = false;
+          // Buoyant upward-scroll extrapolation glide on reappearance
+          glideMomentum = clamp(-velocity * 0.32, 0, 5.5);
+        }
+        targetY = 0;
+      }
+    }
+    ensureLoop();
+  }
+
+  function reveal(immediate = false) {
+    hidden = false;
+    scrollAccum = 0;
+    targetY = 0;
+    if (immediate) {
+      currentY = 0;
+      glideMomentum = 0;
+      velocity = 0;
+      lastScrollTop = 0;
+      topbar?.classList.remove('is-scrolled');
+      applyTransform();
+    } else {
+      ensureLoop();
+    }
+  }
+
+  if (topbar) {
+    topbar.addEventListener('pointerenter', () => { headerHovered = true; reveal(false); });
+    topbar.addEventListener('pointerleave', () => { headerHovered = false; });
+    topbar.addEventListener('focusin', () => { headerFocused = true; reveal(false); });
+    topbar.addEventListener('focusout', event => {
+      if (!topbar.contains(event.relatedTarget)) headerFocused = false;
+    });
+  }
+  window.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch') return;
+    const near = event.clientY <= 38;
+    if (near !== pointerNearTop) {
+      pointerNearTop = near;
+      if (near && hidden) reveal(false);
+    }
+  }, {passive: true});
+  $('#builder-studio')?.addEventListener('scroll', event => {
+    if (state.view === 'builder') onScroll(event.currentTarget.scrollTop);
+  }, {passive: true});
+
+  return {onScroll, reveal};
+})();
+
 for (const button of $$('.nav-track [data-view]')) {
-  button.addEventListener('click', () => switchView(button.dataset.view));
-  button.addEventListener('pointerenter', () => {
-    clearTimeout(navHoverTimer);
-    navHoverTimer = setTimeout(() => {
-      const glider = $('#nav-glider');
-      glider.classList.remove('hidden-glider');
-      glider.style.width = `${button.offsetWidth}px`;
-      glider.style.transform = `translateX(${button.offsetLeft}px)`;
-    }, 90);
+  button.addEventListener('click', () => {
+    switchView(button.dataset.view);
+    headerController.reveal(false);
   });
 }
-$('.nav-track').addEventListener('pointerleave', () => { clearTimeout(navHoverTimer); navHoverTimer = setTimeout(updateHeader, 240); });
-$('#nav-saved').addEventListener('click', () => switchView('saved'));
+$('#nav-saved').addEventListener('click', () => {
+  switchView('saved');
+  headerController.reveal(false);
+});
 
 for (const button of $$('[data-saved-tab]')) {
   button.addEventListener('click', () => {
@@ -1728,8 +2060,17 @@ $('#shuffle-button').addEventListener('click', () => {
   applyFilters();
 });
 
-function setSidebar(open) { $('#sidebar').classList.toggle('open', open); $('#sidebar-scrim').hidden = !open; if (!open) closeMenu(); }
-$('#mobile-filters').addEventListener('click', () => setSidebar(true));
+function setSidebar(open) {
+  sidebarOpen = Boolean(open);
+  const sidebar = $('#sidebar');
+  sidebar.classList.toggle('open', sidebarOpen);
+  sidebar.setAttribute('aria-hidden', String(!sidebarOpen));
+  $('#sidebar-scrim').hidden = !sidebarOpen;
+  $('#filter-toggle')?.setAttribute('aria-expanded', String(sidebarOpen));
+  if (sidebarOpen) headerController.reveal(false);
+  else closeMenu();
+}
+$('#filter-toggle').addEventListener('click', () => setSidebar(!sidebarOpen));
 $('#close-filters').addEventListener('click', () => setSidebar(false));
 $('#sidebar-scrim').addEventListener('click', () => setSidebar(false));
 $('#about-button').addEventListener('click', () => { closeMenu(); $('#about-dialog').showModal(); lenis?.stop(); });
@@ -1756,7 +2097,7 @@ $('#export-data').addEventListener('click', () => {
     aiModel: persisted.aiModel
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'}));
-  const link = document.createElement('a'); link.href = url; link.download = 'ScarletPic-my-collection.json'; link.click();
+  const link = document.createElement('a'); link.href = url; link.download = 'lucidity-my-collection.json'; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast('Collection backup exported');
 });
@@ -1767,7 +2108,7 @@ $('#import-file').addEventListener('change', async event => {
   try {
     if (file.size > 25 * 1024 * 1024) throw new Error('Choose a JSON file under 25 MB.');
     const data = JSON.parse(await file.text());
-    if (['scarletpic-user-data-v2', 'scarletpic-user-data-v1', 'qualtz-user-data-v1'].includes(data.schema)) {
+    if (['lucidity-user-data-v2', 'scarletpic-user-data-v2', 'scarletpic-user-data-v1', 'qualtz-user-data-v1'].includes(data.schema)) {
       if (data.savedByCategory && typeof data.savedByCategory === 'object') {
         for (const cat of CATEGORIES) {
           for (const id of Array.isArray(data.savedByCategory[cat]) ? data.savedByCategory[cat] : []) {
@@ -1817,8 +2158,14 @@ $('#import-file').addEventListener('change', async event => {
 document.addEventListener('keydown', event => {
   const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target.isContentEditable;
   if (event.key === 'Escape' && openMenu) { event.preventDefault(); closeMenu(true); return; }
+  if (event.key === 'Escape' && sidebarOpen) { event.preventDefault(); setSidebar(false); return; }
   if (typing) return;
   const anyDialogOpen = $('#viewer').open || profileViewer.isOpen() || matchingViewer.isOpen() || bannerViewer.isOpen() || wallpaperViewer.isOpen() || $('#about-dialog').open;
+  if (event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.metaKey && !event.altKey && !anyDialogOpen && state.view !== 'builder') {
+    event.preventDefault();
+    setSidebar(!sidebarOpen);
+    return;
+  }
   if (state.view === 'builder' && !anyDialogOpen) {
     if (event.key === '/' || event.key === 'k' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
@@ -1975,9 +2322,15 @@ async function boot() {
     applyFilters(true, false);
     progress(.9);
 
-    if (window.Lenis && !lenis) lenis = new window.Lenis({wrapper: viewport, content: grid, lerp: .075, smoothWheel: true, autoRaf: true, gestureOrientation: 'vertical'});
+    if (window.Lenis && !lenis) {
+      lenis = new window.Lenis({wrapper: viewport, content: scrollContent, lerp: .075, smoothWheel: true, autoRaf: true, gestureOrientation: 'vertical'});
+      lenis.on?.('scroll', () => {
+        scheduleRender();
+        headerController.onScroll(viewport.scrollTop);
+      });
+    }
     await Promise.all([backgroundReady, Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 1000))])]);
-    updateHeader(); progress(1);
+    updateHeader(); trackNavGlider(true); progress(1);
     requestAnimationFrame(() => requestAnimationFrame(() => { $('#loading-cover').classList.add('leaving'); document.body.dataset.ready = 'true'; }));
     await syncFromHash();
   } catch (error) {

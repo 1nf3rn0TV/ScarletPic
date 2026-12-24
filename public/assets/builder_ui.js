@@ -297,7 +297,7 @@ export function prepareBuilderPfp(row) {
     brightness: typeof row.brightness === 'number' && Number.isFinite(row.brightness) ? row.brightness : 0.45,
     style: inferItemStyle(row),
     animated,
-    sourceLabel: row.sourceLabel || 'ScarletPic Archive',
+    sourceLabel: row.sourceLabel || 'lucidity.lat Archive',
     tagSet,
     meaningfulTags,
     search: row.search || `${row.name || ''} ${row.id} ${[...tagSet].join(' ')}`.toLowerCase().replaceAll('_', ' '),
@@ -337,7 +337,7 @@ export function prepareBuilderBanner(item) {
     brightness: typeof item.brightness === 'number' && Number.isFinite(item.brightness) ? item.brightness : 0.45,
     style: inferItemStyle(item),
     animated,
-    sourceLabel: item.sourceLabel || 'ScarletPic Archive',
+    sourceLabel: item.sourceLabel || 'lucidity.lat Archive',
     profileId: item.profileId || null,
     tagSet,
     meaningfulTags,
@@ -963,8 +963,8 @@ export function createBuilderStudio({
 
     // Discord Card identity, badges, about
     const styleLabel = currentPfp.style === 'real' ? 'IRL' : titleCase(currentPfp.style);
-    $('#builder-card-name').textContent = currentPrompt ? titleCase(currentPrompt.slice(0, 26)) : 'Scarlet Studio';
-    $('#builder-card-handle').textContent = `@scarletpic · ${currentPfp.color || 'custom'} × ${currentBanner.color || 'custom'}`;
+    $('#builder-card-name').textContent = currentPrompt ? titleCase(currentPrompt.slice(0, 26)) : 'Lucidity Studio';
+    $('#builder-card-handle').textContent = `@lucidity.lat · ${currentPfp.color || 'custom'} × ${currentBanner.color || 'custom'}`;
 
     const badges = ['<span class="dc-badge kit">Studio</span>'];
     badges.push(`<span class="dc-badge">${escapeHTML(styleLabel)}</span>`);
@@ -974,8 +974,8 @@ export function createBuilderStudio({
     const sharedTags = currentPfp.meaningfulTags.filter(t => currentBanner.tagSet.has(t));
     const displayTags = [...new Set([...sharedTags, ...(currentSpec.moodTags || []), ...currentPfp.meaningfulTags.slice(0, 3)])].slice(0, 4).map(niceTag);
     $('#builder-card-about').textContent = displayTags.length
-      ? `${displayTags.join(' · ')} — composed live in ScarletPic Profile Builder.`
-      : 'Custom PFP, banner & Nitro theme composed in ScarletPic Studio.';
+      ? `${displayTags.join(' · ')} — composed live in lucidity.lat Studio.`
+      : 'Custom PFP, banner & Nitro theme composed in lucidity.lat Studio.';
 
     // Clickable source credits
     const creditsEl = $('#builder-credits');
@@ -1118,7 +1118,7 @@ export function createBuilderStudio({
   async function handleComposePrompt(promptText, styleChoice, effortChoice) {
     syncPools();
     if (!poolsReady) {
-      toast('Loading ScarletPic pools...');
+      toast('Loading lucidity.lat pools...');
       return;
     }
     currentPrompt = promptText.slice(0, 300);
@@ -1263,9 +1263,9 @@ export function createBuilderStudio({
     if (!currentPfp || !currentBanner) return;
     const pfp = currentPfp, banner = currentBanner;
     runDownload(event.currentTarget, async () => {
-      const f1 = await downloadMediaAsset(pfp.image, `ScarletPic-studio-${pfp.id}-pfp`, {format: 'png'});
+      const f1 = await downloadMediaAsset(pfp.image, `lucidity-studio-${pfp.id}-pfp`, {format: 'png'});
       await new Promise(resolve => setTimeout(resolve, 280));
-      const f2 = await downloadMediaAsset(banner.image, `ScarletPic-studio-${banner.id}-banner`, {format: 'png'});
+      const f2 = await downloadMediaAsset(banner.image, `lucidity-studio-${banner.id}-banner`, {format: 'png'});
       toast(`Downloaded Studio Kit (${f1} + ${f2})`);
     });
   });
@@ -1274,7 +1274,7 @@ export function createBuilderStudio({
     if (!currentPfp) return;
     const pfp = currentPfp;
     runDownload(event.currentTarget, async () => {
-      const fmt = await downloadMediaAsset(pfp.image, `ScarletPic-studio-${pfp.id}-pfp`, {format: 'png'});
+      const fmt = await downloadMediaAsset(pfp.image, `lucidity-studio-${pfp.id}-pfp`, {format: 'png'});
       toast(`Downloaded PFP (${fmt})`);
     });
   });
@@ -1283,7 +1283,7 @@ export function createBuilderStudio({
     if (!currentBanner) return;
     const banner = currentBanner;
     runDownload(event.currentTarget, async () => {
-      const fmt = await downloadMediaAsset(banner.image, `ScarletPic-studio-${banner.id}-banner`, {format: 'png'});
+      const fmt = await downloadMediaAsset(banner.image, `lucidity-studio-${banner.id}-banner`, {format: 'png'});
       toast(`Downloaded Banner (${fmt})`);
     });
   });

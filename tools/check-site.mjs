@@ -363,7 +363,7 @@ const config=await read('netlify.toml');
 const headersFile=await read('public/_headers');
 const served=[html,app,profilesUi,collectionsUi,promptBarJs,refineFrameJs,builderUi,css,await read('public/data/catalogue.json'),await read('public/404.html')].join('\n');
 
-assert.ok(html.includes('<title>ScarletPic'));
+assert.ok(html.includes('<title>lucidity.lat'));
 assert.ok(!/tiktok|imqualtz|source-credit|viewer-source/i.test(served));
 assert.ok(!/<img\b[^>]*\bsrc\s*=/i.test(html));
 assert.ok(/rootMargin:'0px',threshold:\.01/.test(app));

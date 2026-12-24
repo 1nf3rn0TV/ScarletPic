@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#060608">
-  <meta name="description" content="The ScarletPic visual archive and Profile Builder Studio. Compose Discord Nitro profiles with AI, or browse PFPs, Ready Profiles, Matching duos, Banners, and Wallpapers.">
+  <meta name="description" content="lucidity.lat — visual archive and Profile Builder Studio. Compose Discord Nitro profiles with AI, or browse PFPs, Ready Profiles, Matching duos, Banners, and Wallpapers.">
   <meta name="robots" content="index,follow">
-  <meta property="og:title" content="ScarletPic | Image archive">
+  <meta property="og:title" content="lucidity.lat | Visual Archive &amp; Profile Studio">
   <meta property="og:type" content="website">
-  <meta property="og:description" content="Compose Discord Nitro profiles in Profile Builder Studio or explore PFPs, Ready Profiles, Matching pairs, Banners, and Wallpapers.">
-  <title>ScarletPic | Image archive</title>
+  <meta property="og:description" content="Compose Discord Nitro profiles in Profile Builder Studio or explore PFPs, Ready Profiles, Matching pairs, Banners, and Wallpapers on lucidity.lat.">
+  <title>lucidity.lat | Visual Archive &amp; Profile Studio</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/panchang-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/pilcrow-rounded.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,21 +25,68 @@
   <canvas id="waves" aria-hidden="true"></canvas>
   <div class="ambient" aria-hidden="true"></div>
   <div id="loading-cover" class="loading-cover" role="status" aria-live="polite">
-    <div class="loading-mark"><span>ScarletPic<span class="red">.</span></span><div class="loading-line"><i id="loading-progress"></i></div></div>
+    <div class="loading-mark">
+      <span class="loading-brand">
+        <svg class="brand-mark brand-mark-lg" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="lucid-ring-load" x1="12" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ff6b74"/><stop offset="55%" stop-color="#f2323a"/><stop offset="100%" stop-color="#8b0d1a"/></linearGradient>
+            <linearGradient id="lucid-star-load" x1="32" y1="12" x2="32" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff"/><stop offset="70%" stop-color="#ffd5d8"/><stop offset="100%" stop-color="#ff5864"/></linearGradient>
+          </defs>
+          <path d="M8 32C15 20.5 23.2 15.5 32 15.5C40.8 15.5 49 20.5 56 32C49 43.5 40.8 48.5 32 48.5C23.2 48.5 15 43.5 8 32Z" fill="rgba(242,50,58,0.14)" stroke="url(#lucid-ring-load)" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M32 12.5C33.5 24 40 30.5 51.5 32C40 33.5 33.5 40 32 51.5C30.5 40 24 33.5 12.5 32C24 30.5 30.5 24 32 12.5Z" fill="url(#lucid-star-load)"/>
+          <circle cx="32" cy="32" r="3.6" fill="#090509"/>
+          <circle cx="32" cy="32" r="1.9" fill="#ff3946"/>
+        </svg>
+        <span>lucidity<span class="red">.lat</span></span>
+      </span>
+      <div class="loading-line"><i id="loading-progress"></i></div>
+    </div>
     <p id="loading-message">Opening the archive</p>
     <button id="boot-retry" class="key" hidden>Try again</button>
   </div>
   <div class="app-shell">
-    <header class="topbar glass">
-      <a class="wordmark" href="./" aria-label="ScarletPic home">ScarletPic<span>.</span></a>
+    <header id="topbar" class="topbar glass">
+      <div class="topbar-left">
+        <a class="wordmark" href="./" aria-label="lucidity.lat home">
+          <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+            <defs>
+              <linearGradient id="lucid-ring-nav" x1="12" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ff6b74"/><stop offset="55%" stop-color="#f2323a"/><stop offset="100%" stop-color="#8b0d1a"/></linearGradient>
+              <linearGradient id="lucid-star-nav" x1="32" y1="12" x2="32" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff"/><stop offset="70%" stop-color="#ffd5d8"/><stop offset="100%" stop-color="#ff5864"/></linearGradient>
+            </defs>
+            <path d="M8 32C15 20.5 23.2 15.5 32 15.5C40.8 15.5 49 20.5 56 32C49 43.5 40.8 48.5 32 48.5C23.2 48.5 15 43.5 8 32Z" fill="rgba(242,50,58,0.14)" stroke="url(#lucid-ring-nav)" stroke-width="3.4" stroke-linejoin="round"/>
+            <path d="M32 12.5C33.5 24 40 30.5 51.5 32C40 33.5 33.5 40 32 51.5C30.5 40 24 33.5 12.5 32C24 30.5 30.5 24 32 12.5Z" fill="url(#lucid-star-nav)"/>
+            <circle cx="32" cy="32" r="3.6" fill="#090509"/>
+            <circle cx="32" cy="32" r="1.9" fill="#ff3946"/>
+          </svg>
+          <span class="wordmark-text">lucidity<span>.lat</span></span>
+        </a>
+      </div>
       <nav class="nav-track" aria-label="Collection">
         <span class="nav-glider" id="nav-glider" aria-hidden="true"></span>
-        <button data-view="all" class="nav-button active" aria-current="page">PFPs <span id="nav-pfps-count" class="nav-count">8.2k</span></button>
-        <button data-view="profiles" class="nav-button">Profiles <span id="nav-profiles-count" class="nav-count">2.1k</span></button>
-        <button data-view="builder" class="nav-button nav-button-builder"><svg class="icon nav-spark" aria-hidden="true"><use href="assets/icons.svg#sparkles"/></svg>Builder</button>
-        <button data-view="matching" class="nav-button">Matching <span id="nav-matching-count" class="nav-count">1.8k</span></button>
-        <button data-view="banners" class="nav-button">Banners <span id="nav-banners-count" class="nav-count" hidden>0</span></button>
-        <button data-view="wallpapers" class="nav-button">Wallpapers <span id="nav-wallpapers-count" class="nav-count" hidden>0</span></button>
+        <button data-view="all" class="nav-button active" aria-current="page" aria-label="PFPs" data-tooltip="PFPs">
+          <svg class="icon nav-icon" aria-hidden="true"><use href="assets/icons.svg#user-circle"/></svg>
+          <span class="nav-label-clip"><span class="nav-label-inner"><span class="nav-word">PFPs</span><span id="nav-pfps-count" class="nav-count">65.5k</span></span></span>
+        </button>
+        <button data-view="profiles" class="nav-button" aria-label="Profiles" data-tooltip="Profiles">
+          <svg class="icon nav-icon" aria-hidden="true"><use href="assets/icons.svg#id-badge"/></svg>
+          <span class="nav-label-clip"><span class="nav-label-inner"><span class="nav-word">Profiles</span><span id="nav-profiles-count" class="nav-count">2.9k</span></span></span>
+        </button>
+        <button data-view="builder" class="nav-button nav-button-builder" aria-label="Builder Studio" data-tooltip="Builder">
+          <svg class="icon nav-icon nav-spark" aria-hidden="true"><use href="assets/icons.svg#sparkles"/></svg>
+          <span class="nav-label-clip"><span class="nav-label-inner"><span class="nav-word">Builder</span></span></span>
+        </button>
+        <button data-view="matching" class="nav-button" aria-label="Matching PFPs" data-tooltip="Matching">
+          <svg class="icon nav-icon" aria-hidden="true"><use href="assets/icons.svg#users"/></svg>
+          <span class="nav-label-clip"><span class="nav-label-inner"><span class="nav-word">Matching</span><span id="nav-matching-count" class="nav-count">3.6k</span></span></span>
+        </button>
+        <button data-view="banners" class="nav-button" aria-label="Banners" data-tooltip="Banners">
+          <svg class="icon nav-icon" aria-hidden="true"><use href="assets/icons.svg#panorama-wide"/></svg>
+          <span class="nav-label-clip"><span class="nav-label-inner"><span class="nav-word">Banners</span><span id="nav-banners-count" class="nav-count" hidden>0</span></span></span>
+        </button>
+        <button data-view="wallpapers" class="nav-button" aria-label="Wallpapers" data-tooltip="Wallpapers">
+          <svg class="icon nav-icon" aria-hidden="true"><use href="assets/icons.svg#device-mobile"/></svg>
+          <span class="nav-label-clip"><span class="nav-label-inner"><span class="nav-word">Wallpapers</span><span id="nav-wallpapers-count" class="nav-count" hidden>0</span></span></span>
+        </button>
       </nav>
       <div class="topbar-right">
         <button id="nav-saved" data-view="saved" class="saved-pill" aria-label="Saved collection" title="Saved collection">
@@ -50,14 +97,14 @@
         <button class="icon-button" id="about-button" aria-label="Tags and tools" title="Tags and tools"><svg class="icon"><use href="assets/icons.svg#info-circle"/></svg></button>
       </div>
     </header>
-    <aside class="sidebar glass" id="sidebar" aria-label="Image filters">
-      <div class="sidebar-head"><span class="sidebar-label">Make it yours</span><button class="icon-button mobile-only" id="close-filters" aria-label="Close filters"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
+    <aside class="sidebar glass" id="sidebar" aria-label="Image filters" aria-hidden="true">
+      <div class="sidebar-head"><span class="sidebar-label">Make it yours</span><button class="icon-button sidebar-close-btn" id="close-filters" aria-label="Close filters" title="Close filters (Esc)"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
       <h2 id="sidebar-title">The archive<span class="red">.</span></h2>
       <p id="sidebar-description" class="sidebar-description">A color. A feeling.<br>Your next favorite.</p>
       <div id="filter-controls" class="filter-controls"></div>
       <button class="reset-button" id="reset-filters"><svg class="icon"><use href="assets/icons.svg#refresh"/></svg> Reset filters</button>
       <div class="sidebar-bottom">
-        <div class="collection-size"><strong id="collection-count" title="8213 images">8.2k</strong><span id="collection-label">PFPs to explore</span></div>
+        <div class="collection-size"><strong id="collection-count" title="65570 images">65.5k</strong><span id="collection-label">PFPs to explore</span></div>
         <div class="sidebar-rule"></div>
         <p>Pick a frame.<br>Keep the ones you love.</p>
         <span class="local-note"><svg class="icon"><use href="assets/icons.svg#device-floppy"/></svg> Favorites stay in this browser</span>
@@ -65,51 +112,70 @@
     </aside>
     <button id="sidebar-scrim" class="sidebar-scrim" aria-label="Close filters" tabindex="-1" hidden></button>
     <main class="workspace">
-      <section class="workspace-heading">
-        <div><h1 id="workspace-title">Find your <span>frame.</span></h1><p id="workspace-subtitle">Browse by color, palette, or tags.</p></div>
-        <div class="heading-actions">
-          <div id="saved-switcher" class="saved-switcher" role="tablist" aria-label="Saved collection type" hidden>
-            <button id="saved-tab-pfps" data-saved-tab="pfps" class="saved-tab active" role="tab" aria-selected="true">PFPs <span id="saved-tab-pfps-count">0</span></button>
-            <button id="saved-tab-profiles" data-saved-tab="profiles" class="saved-tab" role="tab" aria-selected="false">Profiles <span id="saved-tab-profiles-count">0</span></button>
-            <button id="saved-tab-matching" data-saved-tab="matching" class="saved-tab" role="tab" aria-selected="false">Matching <span id="saved-tab-matching-count">0</span></button>
-            <button id="saved-tab-banners" data-saved-tab="banners" class="saved-tab" role="tab" aria-selected="false">Banners <span id="saved-tab-banners-count">0</span></button>
-            <button id="saved-tab-wallpapers" data-saved-tab="wallpapers" class="saved-tab" role="tab" aria-selected="false">Wallpapers <span id="saved-tab-wallpapers-count">0</span></button>
-            <button id="saved-tab-combos" data-saved-tab="combos" class="saved-tab" role="tab" aria-selected="false">Combos <span id="saved-tab-combos-count">0</span></button>
-          </div>
-          <button class="key shuffle-button" id="shuffle-button"><svg class="icon"><use href="assets/icons.svg#arrows-shuffle"/></svg> Surprise me</button>
-        </div>
-      </section>
-      <div class="toolbar">
-        <div class="search-field" data-smooth-caret>
-          <svg class="icon"><use href="assets/icons.svg#search"/></svg>
-          <input id="search" type="search" placeholder="Search anime, red, a tag..." autocomplete="off" spellcheck="false" aria-label="Search images and tags">
-          <span class="smooth-caret" aria-hidden="true"></span><kbd>/</kbd>
-          <button id="clear-search" class="clear-search" aria-label="Clear search" hidden><svg class="icon"><use href="assets/icons.svg#x"/></svg></button>
-        </div>
-        <button id="mobile-filters" class="icon-button mobile-only" aria-label="Open filters"><svg class="icon"><use href="assets/icons.svg#adjustments-horizontal"/></svg></button>
-        <div class="density-track" aria-label="Image size"><span class="density-glider" aria-hidden="true"></span>
-          <button data-density="comfortable" class="active" aria-label="Large thumbnails" title="Large thumbnails" aria-pressed="true"><svg class="icon"><use href="assets/icons.svg#photo"/></svg></button>
-          <button data-density="compact" aria-label="Compact thumbnails" title="Compact thumbnails" aria-pressed="false"><svg class="icon"><use href="assets/icons.svg#layout-grid"/></svg></button>
-        </div>
-      </div>
-      <div class="results-bar"><span id="result-count" aria-live="polite">Loading images</span><div id="active-filters" class="active-filters"></div></div>
       <div id="gallery-viewport" class="gallery-viewport" tabindex="0" aria-label="Image gallery">
-        <div id="gallery-grid" class="gallery-grid" role="list" aria-label="Images"></div>
-        <div id="empty-state" class="empty-state" hidden>
-          <div class="empty-icon"><svg class="icon"><use href="assets/icons.svg#photo"/></svg></div>
-          <h2 id="empty-title">No images match.</h2><p id="empty-description">Try another color or a shorter search.</p>
-          <button id="empty-reset" class="key">Clear filters</button>
+        <div id="gallery-scroll-content" class="gallery-scroll-content">
+          <div class="workspace-top-zone">
+            <section class="workspace-heading">
+              <div class="heading-title-block">
+                <h1 id="workspace-title">Find your <span>frame.</span></h1>
+                <p id="workspace-subtitle">Browse by color, palette, or tags.</p>
+              </div>
+              <div class="toolbar">
+                <button id="filter-toggle" class="filter-toggle-btn" aria-label="Toggle filters sidebar" aria-expanded="false" aria-controls="sidebar" title="Filters (F)">
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#layout-sidebar"/></svg>
+                  <span class="filter-toggle-label">Filters</span>
+                  <span id="filter-badge" class="filter-toggle-badge" hidden>0</span>
+                </button>
+                <div class="search-field" data-smooth-caret>
+                  <svg class="icon"><use href="assets/icons.svg#search"/></svg>
+                  <input id="search" type="search" placeholder="Search anime, red, a tag..." autocomplete="off" spellcheck="false" aria-label="Search images and tags">
+                  <span class="smooth-caret" aria-hidden="true"></span><kbd>/</kbd>
+                  <button id="clear-search" class="clear-search" aria-label="Clear search" hidden><svg class="icon"><use href="assets/icons.svg#x"/></svg></button>
+                </div>
+                <div class="density-track" aria-label="Image size"><span class="density-glider" aria-hidden="true"></span>
+                  <button data-density="comfortable" class="active" aria-label="Large thumbnails" title="Large thumbnails" aria-pressed="true"><svg class="icon"><use href="assets/icons.svg#photo"/></svg></button>
+                  <button data-density="compact" aria-label="Compact thumbnails" title="Compact thumbnails" aria-pressed="false"><svg class="icon"><use href="assets/icons.svg#layout-grid"/></svg></button>
+                </div>
+                <button class="key shuffle-button" id="shuffle-button"><svg class="icon"><use href="assets/icons.svg#arrows-shuffle"/></svg><span>Surprise me</span></button>
+              </div>
+            </section>
+            <div class="heading-actions">
+              <div id="saved-switcher" class="saved-switcher" role="tablist" aria-label="Saved collection type" hidden>
+                <button id="saved-tab-pfps" data-saved-tab="pfps" class="saved-tab active" role="tab" aria-selected="true">PFPs <span id="saved-tab-pfps-count">0</span></button>
+                <button id="saved-tab-profiles" data-saved-tab="profiles" class="saved-tab" role="tab" aria-selected="false">Profiles <span id="saved-tab-profiles-count">0</span></button>
+                <button id="saved-tab-matching" data-saved-tab="matching" class="saved-tab" role="tab" aria-selected="false">Matching <span id="saved-tab-matching-count">0</span></button>
+                <button id="saved-tab-banners" data-saved-tab="banners" class="saved-tab" role="tab" aria-selected="false">Banners <span id="saved-tab-banners-count">0</span></button>
+                <button id="saved-tab-wallpapers" data-saved-tab="wallpapers" class="saved-tab" role="tab" aria-selected="false">Wallpapers <span id="saved-tab-wallpapers-count">0</span></button>
+                <button id="saved-tab-combos" data-saved-tab="combos" class="saved-tab" role="tab" aria-selected="false">Combos <span id="saved-tab-combos-count">0</span></button>
+              </div>
+            </div>
+            <div class="results-bar">
+              <span id="result-count" aria-live="polite">Loading images</span>
+              <div id="active-filters" class="active-filters"></div>
+              <div id="mini-pager" class="mini-pager" hidden>
+                <button id="mini-prev" class="mini-page-btn" aria-label="Previous page" disabled><svg class="icon"><use href="assets/icons.svg#chevron-left"/></svg></button>
+                <span id="mini-page-label" class="mini-page-label">1 / 1</span>
+                <button id="mini-next" class="mini-page-btn" aria-label="Next page" disabled><svg class="icon"><use href="assets/icons.svg#chevron-right"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div id="gallery-grid" class="gallery-grid" role="list" aria-label="Images"></div>
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-icon"><svg class="icon"><use href="assets/icons.svg#photo"/></svg></div>
+            <h2 id="empty-title">No images match.</h2><p id="empty-description">Try another color or a shorter search.</p>
+            <button id="empty-reset" class="key">Clear filters</button>
+          </div>
+          <footer id="pagination" class="pagination" aria-label="Gallery pagination">
+            <span id="pagination-status" class="pagination-status" aria-live="polite">Showing 0 images</span>
+            <nav class="pagination-nav" aria-label="Gallery pages">
+              <button id="page-previous" class="page-arrow" aria-label="Previous page" disabled><svg class="icon"><use href="assets/icons.svg#chevron-left"/></svg></button>
+              <div id="page-numbers" class="page-numbers"><span id="page-glider" class="page-glider" aria-hidden="true"></span></div>
+              <button id="page-next" class="page-arrow" aria-label="Next page" disabled><svg class="icon"><use href="assets/icons.svg#chevron-right"/></svg></button>
+            </nav>
+            <button id="page-size-trigger" class="filter-trigger page-size-trigger" aria-label="Images per page" aria-haspopup="listbox" aria-expanded="false"><span id="page-size-label">96 / page</span><svg class="icon"><use href="assets/icons.svg#chevron-down"/></svg></button>
+          </footer>
         </div>
       </div>
-      <footer id="pagination" class="pagination" aria-label="Gallery pagination">
-        <span id="pagination-status" class="pagination-status" aria-live="polite">Showing 0 images</span>
-        <nav class="pagination-nav" aria-label="Gallery pages">
-          <button id="page-previous" class="page-arrow" aria-label="Previous page" disabled><svg class="icon"><use href="assets/icons.svg#chevron-left"/></svg></button>
-          <div id="page-numbers" class="page-numbers"><span id="page-glider" class="page-glider" aria-hidden="true"></span></div>
-          <button id="page-next" class="page-arrow" aria-label="Next page" disabled><svg class="icon"><use href="assets/icons.svg#chevron-right"/></svg></button>
-        </nav>
-        <button id="page-size-trigger" class="filter-trigger page-size-trigger" aria-label="Images per page" aria-haspopup="listbox" aria-expanded="false"><span id="page-size-label">96 / page</span><svg class="icon"><use href="assets/icons.svg#chevron-down"/></svg></button>
-      </footer>
       <section id="builder-studio" class="builder-studio" aria-label="Profile Builder Studio" hidden>
         <div class="builder-hero">
           <div class="builder-hero-head">
@@ -151,8 +217,8 @@
                   </div>
                   <div class="discord-card-body">
                     <div class="discord-identity">
-                      <strong id="builder-card-name">Scarlet Studio</strong>
-                      <span id="builder-card-handle">@scarletpic</span>
+                      <strong id="builder-card-name">Lucidity Studio</strong>
+                      <span id="builder-card-handle">@lucidity.lat</span>
                     </div>
                     <div class="discord-inner-box">
                       <span class="discord-section-label">About Me</span>
@@ -160,7 +226,7 @@
                       <span class="discord-section-label">Nitro Theme</span>
                       <div id="builder-card-chips" class="discord-color-chips"></div>
                     </div>
-                    <div class="discord-message-bar" aria-hidden="true"><span>Message @scarletpic...</span></div>
+                    <div class="discord-message-bar" aria-hidden="true"><span>Message @lucidity.lat...</span></div>
                   </div>
                 </div>
               </div>
@@ -320,7 +386,7 @@
                 <div class="discord-card-body">
                   <div class="discord-identity">
                     <strong id="pv-card-name">Profile</strong>
-                    <span id="pv-card-handle">@scarletpic</span>
+                    <span id="pv-card-handle">@lucidity.lat</span>
                   </div>
                   <div class="discord-inner-box">
                     <span class="discord-section-label">About Me</span>
@@ -541,7 +607,7 @@
               </div>
               <div class="discord-avatar-row">
                 <div class="discord-avatar-ring bv-sample-avatar" aria-hidden="true">
-                  <span class="bv-sample-monogram">S<span>.</span></span>
+                  <span class="bv-sample-monogram">L<span>.</span></span>
                   <span class="discord-status-dot"></span>
                 </div>
                 <div class="discord-badges"><span class="dc-badge kit">Banner Crop</span></div>
@@ -549,7 +615,7 @@
               <div class="discord-card-body">
                 <div class="discord-identity">
                   <strong>Discord Preview</strong>
-                  <span>@scarletpic · live banner framing</span>
+                  <span>@lucidity.lat · live banner framing</span>
                 </div>
               </div>
             </div>

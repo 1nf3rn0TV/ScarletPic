@@ -325,6 +325,9 @@ export function buildCollectionPaletteCounts(items) {
 export function createMatchingCard(item, {isSaved, onOpen, onToggleSave, onRetry}) {
   const thumb1 = mediaUrl(item.thumb1 || item.image1 || '');
   const thumb2 = mediaUrl(item.thumb2 || item.image2 || '');
+  const anim1 = isGifPath(item.image1) ? mediaUrl(item.image1) : '';
+  const anim2 = isGifPath(item.image2) ? mediaUrl(item.image2) : '';
+  const hasAnim = Boolean(anim1 || anim2);
   const card = document.createElement('article');
   card.className = 'image-card matching-card';
   card.dataset.id = item.id;
@@ -332,7 +335,7 @@ export function createMatchingCard(item, {isSaved, onOpen, onToggleSave, onRetry
 
   const subtitle = [item.sourceLabel, PALETTE_NAMES[item.palette] || titleCase(item.color)].filter(Boolean).join(' · ');
   card.innerHTML = `
-    <button class="image-open matching-open" aria-label="Open ${escapeHTML(item.name)}" data-id="${escapeHTML(item.id)}" data-thumb-src="${escapeHTML(thumb1)}" data-thumb-src2="${escapeHTML(thumb2)}">
+    <button class="image-open matching-open${hasAnim ? ' has-gif' : ''}" aria-label="Open ${escapeHTML(item.name)}" data-id="${escapeHTML(item.id)}" data-thumb-src="${escapeHTML(thumb1)}" data-thumb-src2="${escapeHTML(thumb2)}"${anim1 ? ` data-anim-src="${escapeHTML(anim1)}"` : ''}${anim2 ? ` data-anim-src2="${escapeHTML(anim2)}"` : ''}>
       <span class="skeleton" aria-hidden="true"></span>
       <span class="matching-duo-stage">
         <span class="matching-half"><img width="320" height="320" alt="${escapeHTML(item.name)} partner 1" decoding="async"></span>
@@ -340,7 +343,7 @@ export function createMatchingCard(item, {isSaved, onOpen, onToggleSave, onRetry
         <span class="matching-half"><img width="320" height="320" alt="${escapeHTML(item.name)} partner 2" decoding="async"></span>
       </span>
       <span class="card-error">${icon('refresh')} Retry pair</span>
-      <span class="profile-badges" aria-hidden="true"><span class="p-badge p-badge-match">Duo Pair</span></span>
+      <span class="profile-badges" aria-hidden="true"><span class="p-badge p-badge-match">Duo Pair</span>${hasAnim ? '<span class="p-badge p-badge-anim">GIF</span>' : ''}</span>
     </button>
     <div class="card-caption">
       <div class="caption-meta">
@@ -360,6 +363,9 @@ export function createMatchingCard(item, {isSaved, onOpen, onToggleSave, onRetry
 
 export function createBannerCard(item, {isSaved, onOpen, onToggleSave, onRetry}) {
   const thumbSrc = mediaUrl(item.thumb || item.image || '');
+  const animSrc = (item.animated || isGifPath(item.image)) && item.image && isGifPath(item.image) && item.image !== item.thumb
+    ? mediaUrl(item.image)
+    : '';
   const [p1, p2] = Array.isArray(item.colors) && item.colors.length >= 2
     ? item.colors
     : [item.hex || '#24232A', '#8C1D24'];
@@ -371,13 +377,13 @@ export function createBannerCard(item, {isSaved, onOpen, onToggleSave, onRetry})
   card.style.setProperty('--p2', p2);
 
   const badges = [];
-  if (item.animated) badges.push('<span class="p-badge p-badge-anim">GIF</span>');
+  if (item.animated || animSrc) badges.push('<span class="p-badge p-badge-anim">GIF</span>');
   if (item.style) badges.push(`<span class="p-badge">${escapeHTML(item.style === 'real' ? 'IRL' : titleCase(item.style))}</span>`);
 
   const resLabel = item.width && item.height ? `${item.width}×${item.height}` : '';
   const subtitle = [item.sourceLabel, titleCase(item.color)].filter(Boolean).join(' · ');
   card.innerHTML = `
-    <button class="image-open banner-open" aria-label="Open ${escapeHTML(item.name)}" data-id="${escapeHTML(item.id)}" data-thumb-src="${escapeHTML(thumbSrc)}">
+    <button class="image-open banner-open${animSrc ? ' has-gif' : ''}" aria-label="Open ${escapeHTML(item.name)}" data-id="${escapeHTML(item.id)}" data-thumb-src="${escapeHTML(thumbSrc)}"${animSrc ? ` data-anim-src="${escapeHTML(animSrc)}"` : ''}>
       <span class="skeleton" aria-hidden="true"></span>
       <img width="480" height="218" alt="${escapeHTML(item.name)}" decoding="async">
       <span class="card-error">${icon('refresh')} Retry banner</span>
@@ -632,7 +638,7 @@ export function createMatchingViewer({
   $('#mv-download-both').addEventListener('click', event => {
     if (!currentItem) return;
     const item = currentItem;
-    const base = `ScarletPic-${item.id}`;
+    const base = `lucidity-${item.id}`;
     runDownload(event.currentTarget, 'both avatars', async () => {
       const f1 = await downloadMediaAsset(item.image1 || item.thumb1, `${base}-partner1`, {format: 'png'});
       await new Promise(resolve => setTimeout(resolve, 280));
@@ -645,7 +651,7 @@ export function createMatchingViewer({
     if (!currentItem) return;
     const item = currentItem;
     runDownload(event.currentTarget, 'Partner 1', async () => {
-      const fmt = await downloadMediaAsset(item.image1 || item.thumb1, `ScarletPic-${item.id}-partner1`, {format: 'png'});
+      const fmt = await downloadMediaAsset(item.image1 || item.thumb1, `lucidity-${item.id}-partner1`, {format: 'png'});
       toast(`Downloaded Partner 1 (${fmt})`);
     });
   });
@@ -654,7 +660,7 @@ export function createMatchingViewer({
     if (!currentItem) return;
     const item = currentItem;
     runDownload(event.currentTarget, 'Partner 2', async () => {
-      const fmt = await downloadMediaAsset(item.image2 || item.thumb2, `ScarletPic-${item.id}-partner2`, {format: 'png'});
+      const fmt = await downloadMediaAsset(item.image2 || item.thumb2, `lucidity-${item.id}-partner2`, {format: 'png'});
       toast(`Downloaded Partner 2 (${fmt})`);
     });
   });
@@ -820,7 +826,7 @@ export function createWallpaperViewer({
     button.disabled = true;
     button.innerHTML = `${icon('download')} Preparing...`;
     try {
-      const outFmt = await downloadMediaAsset(item.image || item.thumb, `ScarletPic-${item.id}`, {format});
+      const outFmt = await downloadMediaAsset(item.image || item.thumb, `lucidity-${item.id}`, {format});
       toast(`Downloaded wallpaper (${outFmt})`);
     } catch (err) {
       toast(err?.message || 'Could not download wallpaper');
@@ -1011,7 +1017,7 @@ export function createBannerViewer({
     button.disabled = true;
     button.innerHTML = `${icon('download')} Preparing...`;
     try {
-      const outFmt = await downloadMediaAsset(item.image || item.thumb, `ScarletPic-${item.id}`, {format});
+      const outFmt = await downloadMediaAsset(item.image || item.thumb, `lucidity-${item.id}`, {format});
       toast(`Downloaded banner (${outFmt})`);
     } catch (err) {
       toast(err?.message || 'Could not download banner');

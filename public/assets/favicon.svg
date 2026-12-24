@@ -1,1 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0b0509"/><text x="12" y="44" font-family="Arial,sans-serif" font-weight="bold" font-size="46" fill="#f2323a">S</text><circle cx="48" cy="46" r="4" fill="#f2323a"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="72%">
+      <stop offset="0%" stop-color="#2a0a10"/>
+      <stop offset="55%" stop-color="#10060a"/>
+      <stop offset="100%" stop-color="#060608"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="12" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff6b74"/>
+      <stop offset="50%" stop-color="#f2323a"/>
+      <stop offset="100%" stop-color="#8b0d1a"/>
+    </linearGradient>
+    <linearGradient id="star" x1="32" y1="12" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="68%" stop-color="#ffd5d8"/>
+      <stop offset="100%" stop-color="#ff5864"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <rect x="1.25" y="1.25" width="61.5" height="61.5" rx="14.75" fill="none" stroke="rgba(255,108,115,0.24)" stroke-width="1.5"/>
+  <path d="M10 32C16.5 21 24 16 32 16C40 16 47.5 21 54 32C47.5 43 40 48 32 48C24 48 16.5 43 10 32Z" fill="rgba(242,50,58,0.12)" stroke="url(#ring)" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M32 13.5C33.4 24.4 39.6 30.6 50.5 32C39.6 33.4 33.4 39.6 32 50.5C30.6 39.6 24.4 33.4 13.5 32C24.4 30.6 30.6 24.4 32 13.5Z" fill="url(#star)"/>
+  <circle cx="32" cy="32" r="3.4" fill="#090509"/>
+  <circle cx="32" cy="32" r="1.8" fill="#ff3946"/>
+</svg>

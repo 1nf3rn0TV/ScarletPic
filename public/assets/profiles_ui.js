@@ -197,12 +197,15 @@ export function filterProfiles(profiles, pState, savedProfiles = new Set(), save
 }
 
 export async function downloadDiscordAsset(assetUrl, baseFilename) {
-  return downloadMediaAsset(assetUrl, baseFilename || 'ScarletPic-profile', {format: 'png'});
+  return downloadMediaAsset(assetUrl, baseFilename || 'lucidity-profile', {format: 'png'});
 }
 
 export function createProfileCard(profile, {isSaved, onOpen, onToggleSave, onRetry}) {
   const [primary, accent] = profile.resolvedColors || profileColors(profile);
   const thumbSrc = profileThumbPath(profile);
+  const animSrc = isGifPath(profile.pfp)
+    ? mediaUrl(profile.pfp)
+    : (isGifPath(profile.banner) ? mediaUrl(profile.banner) : '');
   const card = document.createElement('article');
   card.className = 'image-card profile-card';
   card.dataset.id = profile.id;
@@ -213,11 +216,11 @@ export function createProfileCard(profile, {isSaved, onOpen, onToggleSave, onRet
   const badges = [];
   if (profile.hasKit) badges.push('<span class="p-badge p-badge-kit">Full Kit</span>');
   else badges.push('<span class="p-badge p-badge-preview">Preview</span>');
-  if (profile.animated) badges.push('<span class="p-badge p-badge-anim">GIF</span>');
+  if (profile.animated || animSrc) badges.push('<span class="p-badge p-badge-anim">GIF</span>');
   if (profile.matching) badges.push('<span class="p-badge p-badge-match">Matching</span>');
 
   card.innerHTML = `
-    <button class="image-open profile-open" aria-label="Open ${escapeHTML(profile.name)}" data-id="${escapeHTML(profile.id)}" data-thumb-src="${escapeHTML(thumbSrc)}">
+    <button class="image-open profile-open${animSrc ? ' has-gif' : ''}" aria-label="Open ${escapeHTML(profile.name)}" data-id="${escapeHTML(profile.id)}" data-thumb-src="${escapeHTML(thumbSrc)}"${animSrc ? ` data-anim-src="${escapeHTML(animSrc)}"` : ''}>
       <span class="skeleton" aria-hidden="true"></span>
       <img width="320" height="320" alt="${escapeHTML(profile.name)}" decoding="async">
       <span class="card-error">${icon('refresh')} Retry image</span>
@@ -425,7 +428,7 @@ export function createProfileViewer({
     container.replaceChildren();
     const formatNote = $('#pv-download-format-label');
 
-    const safePrefix = `ScarletPic-${profile.id}`;
+    const safePrefix = `lucidity-${profile.id}`;
     const extLabel = url => isGifPath(url) ? 'GIF' : 'PNG';
 
     async function handleSingleDownload(button, url, suffix, label) {
@@ -623,7 +626,7 @@ export function createProfileViewer({
       ...profile.aiTags.slice(0, 6).map(item => item.tag)
     ])].slice(0, 4).map(niceTag);
     $('#pv-card-about').textContent = previewTags.length
-      ? `${previewTags.join(' · ')} — styled with ScarletPic Ready Profiles.`
+      ? `${previewTags.join(' · ')} — styled with lucidity.lat Ready Profiles.`
       : `${profile.sourceLabel} Nitro profile theme — ready for Discord.`;
 
     // Render live card assets
