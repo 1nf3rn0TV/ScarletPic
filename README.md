@@ -5,10 +5,10 @@
 ScarletPic is a fast, buildless static web app with dark crimson glass styling hosted on **Cloudflare Pages** with media served from **Cloudflare R2** (`https://media.lucidity.lat`). It combines **84,902** AI-tagged assets across **5 curated collections** and an interactive **AI Profile Builder Studio** in one unified interface:
 
 - **PFPs** — **65,570** curated WebP/GIF avatars across **12** color groups, **3** palette classes, **6,039** grouped posts, and **1,016,141** WD14 v3 AI tag predictions across **7** sharded JSON files.
-- **Ready Profiles** — **2,963** Discord profile themes (**2,945** downloadable Full Kits — **99.4%**, including **363** paired couple kits and **636** animated GIF kits — plus **7** partial kits and **11** preview-only entries) across **7** curated sources, with **76,486** WD14 v3 AI tag predictions.
+- **Ready Profiles** — **2,963** Discord profile themes (**2,945** downloadable Full Kits — **99.4%**, including **363** paired couple kits and **807** animated GIF kits — plus **7** partial kits and **11** preview-only entries) across **7** curated sources, with **76,486** WD14 v3 AI tag predictions.
 - **Profile Builder Studio** — Compose custom Discord Nitro profiles from natural-language French or English prompts via a private same-origin **Cloudflare Pages Function** (`/api/compose` backed by **Workers AI** with deterministic bilingual fallback), WebGL2 **PromptBar** fluted-light composer, WebGL2 **RefineFrame** mipmap reveal shader, CIELAB/HSV color harmony pairing, Lock-and-Roll exploration, and one-click PNG/GIF kit export.
-- **Matching Pairs** — **3,691** coordinated duo avatar sets (`7,382` full-size + `7,382` thumbnail assets) across **3** sources, with **95,015** WD14 v3 AI tag predictions.
-- **Banners** — **2,392** standalone profile banners (**951** anime, **925** art, **516** real/IRL, including **37** animated GIFs) plus banners surfaced from Ready Profiles, with **32,270** WD14 v3 AI tag predictions.
+- **Matching Pairs** — **3,691** coordinated duo avatar sets (`7,382` full-size + `7,382` thumbnail assets, including **120** animated GIF pairs) across **3** sources, with **95,015** WD14 v3 AI tag predictions.
+- **Banners** — **2,392** standalone profile banners (**951** anime, **925** art, **516** real/IRL, including **843** animated GIFs) plus banners surfaced from Ready Profiles, with **32,270** WD14 v3 AI tag predictions.
 - **Wallpapers** — **10,286** high-resolution mobile/portrait wallpapers across **2** sources, with **94,324** WD14 v3 AI tag predictions.
 
 > Looking for deep technical architecture, exact JSON schemas, CI/validation invariants, R2 media layout, or AI-session handoff notes? See **[CONTEXT.md](./CONTEXT.md)**.
@@ -35,8 +35,8 @@ ScarletPic is a fast, buildless static web app with dark crimson glass styling h
 - **AI Profile Builder Studio (`?view=builder`)** — Describe a vibe in French or English (e.g., `sombre vampire anime rouge`, `clean irl monochrome girl`, `cute pastel pink cat animated`) or trigger `@Presets` and `/commands` inside the WebGL2 fluted-glass **PromptBar**. A private server-side **Cloudflare Pages Function** (`/api/compose`) translates prompts via **Workers AI** into structured style, color, mood tag, animation, and Nitro hex specs, pairing PFPs and Banners with perceptual CIELAB/HSV harmony scoring and animating reveals through the WebGL2 **RefineFrame** mipmap shader.
 - **Interactive Live Discord Nitro Profile Card** — Inspect any Ready Profile or Builder combo in **Live Card**, **Mockup**, or **Side by Side** mode (desktop `>= 1020px`), with a **Partner 1 / Partner 2** switcher on paired couple kits, one-click `#RRGGBB` hex copy, live color pickers, **Swap**, and **Reset**.
 - **Discord-Ready Downloads** — Static WebP assets download as lossless **PNG** via CORS-safe client-side `<canvas>` conversion (single asset or one-click full kit), while animated assets download directly as **GIF** so Discord preserves animation.
-- **100% WD14 v3 GPU AI Tag Coverage (`SmilingWolf/wd-swinv2-tagger-v3`)** — All **84,902 / 84,902** assets across all 5 categories are tagged locally via ONNX Runtime DirectML GPU (**1,314,236** predictions, **6,293** distinct tags, **800** distinct character tags), stored in Cloudflare Pages-safe sharded JSON files (`<= 9.11 MiB` per AI shard, max data file `21.30 MiB`).
-- **Cloudflare R2 + Cloudflare Pages Delivery** — All **183,471** media objects (**8.253 GB** / **7.686 GiB**, comfortably inside R2's 10 GB Free Tier) are served globally with immutable caching and CORS from `https://media.lucidity.lat`, keeping Git lean and deployments fast.
+- **100% WD14 v3 GPU AI Tag Coverage (`SmilingWolf/wd-swinv2-tagger-v3`)** — All **84,902 / 84,902** assets across all 5 categories are tagged locally via ONNX Runtime DirectML GPU (**1,314,236** predictions, **6,293** distinct tags, **800** distinct character tags), stored in Cloudflare Pages-safe sharded JSON files (`<= 9.11 MiB` per AI shard, max data file `21.38 MiB`).
+- **Cloudflare R2 + Cloudflare Pages Delivery** — All **183,471** media objects (**8.659 GB** / **8.064 GiB**, comfortably inside R2's 10 GB Free Tier) are served globally with immutable caching and CORS from `https://media.lucidity.lat`, keeping Git lean and deployments fast.
 - **Saved Collection & Backups (`v2`)** — Save **PFPs**, **Ready Profiles**, **Matching Pairs**, **Banners**, **Wallpapers**, and custom **Builder Combos** locally in `localStorage` (`scarletpic-collection-v2`, auto-migrated from `v1`), add personal tags, and export/import JSON backups from **Tags & tools**.
 - **Buildless, CSP-Hardened Static Frontend** — Native HTML5, CSS3, and ES Modules with zero npm runtime dependencies, strict Content Security Policy (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, R2 origin allowlisted on `img-src`/`connect-src`), self-hosted `Panchang` & `Pilcrow Rounded` fonts, Tabler SVG sprite, Lenis smooth scroll, low-power WebGL shader background, virtualized card grid, and a 4-concurrent viewport `IntersectionObserver` thumbnail loader.
 
@@ -46,18 +46,18 @@ ScarletPic is a fast, buildless static web app with dark crimson glass styling h
 
 | Category | Assets | AI-Tagged | WD14 v3 Predictions | Distinct Tags | Characters | Data File(s) |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| **PFPs** | **65,570** | 65,570 (100%) | 1,016,141 | 5,699 | 651 | `catalogue.json` (`21.30 MiB`) + **7** AI shards |
+| **PFPs** | **65,570** | 65,570 (100%) | 1,016,141 | 5,699 | 651 | `catalogue.json` (`21.38 MiB`) + **7** AI shards |
 | **Ready Profiles** | **2,963** | 2,963 (100%) | 76,486 | 3,088 | 191 | `profiles.json` (`2.23 MiB`) + `profiles-ai-tags.json` (`4.14 MiB`) |
 | **Matching Pairs** | **3,691** | 3,691 (100%) | 95,015 | 3,360 | 362 | `matching.json` (`2.33 MiB`) + `matching-ai-tags.json` (`5.19 MiB`) |
-| **Banners** | **2,392** | 2,392 (100%) | 32,270 | 2,176 | 169 | `banners.json` (`1.23 MiB`) + `banners-ai-tags.json` (`1.81 MiB`) |
+| **Banners** | **2,392** | 2,392 (100%) | 32,270 | 2,176 | 169 | `banners.json` (`1.24 MiB`) + `banners-ai-tags.json` (`1.81 MiB`) |
 | **Wallpapers** | **10,286** | 10,286 (100%) | 94,324 | 2,026 | 53 | `wallpapers.json` (`4.11 MiB`) + `wallpapers-ai-tags.json` (`5.18 MiB`) |
-| **Total** | **84,902** | **84,902 (100%)** | **1,314,236** | **6,293** | **800** | **17 JSON files (`103.50 MiB` total, max `21.30 MiB`)** |
+| **Total** | **84,902** | **84,902 (100%)** | **1,314,236** | **6,293** | **800** | **17 JSON files (`103.59 MiB` total, max `21.38 MiB`)** |
 
 ### PFPs Gallery (`?view=all` / default)
 
 | Metric | Value |
 | --- | --- |
-| Total PFPs | **65,570** (`65,564` WebP + `6` animated GIF) across **6,039** grouped posts (`8,213` original archive + `31,192` Your Profile + `26,165` Anilaev) |
+| Total PFPs | **65,570** (`64,626` WebP + `944` animated GIF) across **6,039** grouped posts (`8,213` original archive + `31,192` Your Profile + `26,165` Anilaev) |
 | Color groups / Palettes | **12** color buckets · **3** palettes (`42,448` limited, `13,011` monochrome, `10,111` multicolor) |
 | Default pagination | **684** pages at `96` images/page (also supports `48` and `192`) |
 | Sharded WD14 v3 AI tags | **7** shards (`ai-tags.json`, `ai-tags-yp-1..3.json`, `ai-tags-anilaev-1..3.json`; every shard `<= 9.11 MiB`) |
@@ -66,19 +66,19 @@ ScarletPic is a fast, buildless static web app with dark crimson glass styling h
 
 | Source | Display Label | Total | Full Kits | Paired Kits (`pfp2`/`banner2`) | Animated GIF Kits | Partial / Preview |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| [`t.me/yudzuruhub`](https://t.me/yudzuruhub) | Yudzuru | 277 | 275 | 13 | 0 | 2 preview-only |
+| [`t.me/yudzuruhub`](https://t.me/yudzuruhub) | Yudzuru | 277 | 275 | 13 | 2 | 2 preview-only |
 | [`t.me/ketaksetamin`](https://t.me/ketaksetamin) | God Profile | 896 | 892 | 206 | 213 | 3 partial + 1 preview-only |
 | [`t.me/dscrdprfl`](https://t.me/dscrdprfl) | Discord Profile | 266 | 266 | 86 | 225 | 0 |
-| [`t.me/disocordprofile`](https://t.me/disocordprofile) | Discord Profile + | 205 | 197 | 21 | 3 | 8 preview-only |
+| [`t.me/disocordprofile`](https://t.me/disocordprofile) | Discord Profile + | 205 | 197 | 21 | 7 | 8 preview-only |
 | [`t.me/reicawi`](https://t.me/reicawi) | Reica | 290 | 286 | 4 | 29 | 4 partial |
-| [`t.me/delhope_discord`](https://t.me/delhope_discord) | DelHope | 213 | 213 | 28 | 158 | 0 |
-| Community Archive | Your Profile | 816 | 816 | 5 | 8 | 0 |
-| **Total** | **7 sources** | **2,963** | **2,945 (99.4%)** | **363** | **636** | **7 partial + 11 preview-only** |
+| [`t.me/delhope_discord`](https://t.me/delhope_discord) | DelHope | 213 | 213 | 28 | 161 | 0 |
+| Community Archive | Your Profile | 816 | 816 | 5 | 170 | 0 |
+| **Total** | **7 sources** | **2,963** | **2,945 (99.4%)** | **363** | **807** | **7 partial + 11 preview-only** |
 
 ### Matching Pairs (`?view=matching`), Banners (`?view=banners`) & Wallpapers (`?view=wallpapers`)
 
-- **Matching Pairs (`3,691` duos):** `1,416` from [`t.me/avatarka_oboi7`](https://t.me/avatarka_oboi7) (*Avatarka Pairs*), `480` from [`t.me/anilaev`](https://t.me/anilaev) (*Anilaev Pairs*), and `1,795` from *Your Profile*. Each entry carries paired thumbnails and full-size avatars for instant side-by-side preview and dual PNG export.
-- **Banners (`2,392` standalone + extracted profile banners):** `951` anime, `925` art, and `516` real/IRL banners (`37` animated GIFs) with dominant `#RRGGBB` and Nitro pair extraction.
+- **Matching Pairs (`3,691` duos):** `1,416` from [`t.me/avatarka_oboi7`](https://t.me/avatarka_oboi7) (*Avatarka Pairs*), `480` from [`t.me/anilaev`](https://t.me/anilaev) (*Anilaev Pairs*), and `1,795` from *Your Profile* (including `120` animated GIF pairs). Each entry carries paired thumbnails and full-size avatars for instant side-by-side preview and dual PNG/GIF export.
+- **Banners (`2,392` standalone + extracted profile banners):** `951` anime, `925` art, and `516` real/IRL banners (`843` animated GIFs) with dominant `#RRGGBB` and Nitro pair extraction.
 - **Wallpapers (`10,286` vertical wallpapers):** `10,027` from [`t.me/iwals`](https://t.me/iwals) (*iWals*) and `259` from *Your Profile*, filterable by color, palette, brightness sort, source, and AI tags.
 
 ## Profile Builder Studio
@@ -139,7 +139,7 @@ Open **`?view=builder`** to compose harmonious Discord Nitro setups across the f
 │   │   └── vendor/lenis.min.js       Smooth wheel scrolling
 │   └── data/
 │       ├── manifest.json             Category index, counts, mediaBase & AI shard paths
-│       ├── catalogue.json            65,570 PFPs & color/palette/post metadata (21.30 MiB)
+│       ├── catalogue.json            65,570 PFPs & color/palette/post metadata (21.38 MiB)
 │       ├── ai-tags.json              WD14 v3 AI tags — original 8,213 PFPs (5.80 MiB)
 │       ├── ai-tags-yp-1..3.json      WD14 v3 AI tags — 31,192 Your Profile PFPs (3 shards)
 │       ├── ai-tags-anilaev-1..3.json WD14 v3 AI tags — 26,165 Anilaev PFPs (3 shards)
@@ -218,20 +218,20 @@ ScarletPic deploys to **Cloudflare Pages** (`wrangler.jsonc`, project `scarletpi
 | **Build command** | `node tools/build-site.mjs` |
 | **Publish directory** | `public` (every file strictly `< 24 MiB`, under Cloudflare Pages' `25 MiB` cap) |
 | **Pages Function** | `functions/api/compose.js` (`POST /api/compose`) with `[ai] binding = "AI"` in `wrangler.jsonc` |
-| **R2 Media Bucket** | `scarletpic-media` → `https://media.lucidity.lat` (**183,471** objects · **8.253 GB** / **7.686 GiB**, `1.747 GB` inside R2's 10 GB Free Tier) |
+| **R2 Media Bucket** | `scarletpic-media` → `https://media.lucidity.lat` (**183,471** objects · **8.659 GB** / **8.064 GiB**, `1.341 GB` inside R2's 10 GB Free Tier) |
 | **R2 Headers & CORS** | `Cache-Control: public, max-age=31536000, immutable`, `Access-Control-Allow-Origin` for `https://lucidity.lat` & `https://scarletpic.pages.dev` |
 
 ### R2 Bucket Breakdown (`scarletpic-media`)
 
 | Prefix | Objects | Storage Size |
 | --- | ---: | ---: |
-| `media/images/` | 65,570 | 3,293.76 MiB |
+| `media/images/` | 65,570 | 3,426.97 MiB |
 | `media/thumbs/` | 65,570 | 705.80 MiB |
 | `media/wallpapers/` | 20,572 | 2,753.49 MiB |
-| `media/matching/` | 14,764 | 435.98 MiB |
-| `media/profiles/` | 12,211 | 599.51 MiB |
-| `media/banners/` | 4,784 | 82.26 MiB |
-| **Total** | **183,471** | **7,870.80 MiB (7.686 GiB / 8.253 GB)** |
+| `media/matching/` | 14,764 | 472.53 MiB |
+| `media/profiles/` | 12,211 | 639.61 MiB |
+| `media/banners/` | 4,784 | 259.17 MiB |
+| **Total** | **183,471** | **8,257.57 MiB (8.064 GiB / 8.659 GB)** |
 
 Deploy directly with Wrangler:
 

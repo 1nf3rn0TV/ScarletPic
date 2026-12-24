@@ -12,7 +12,7 @@ This document is the authoritative engineering reference for developers and AI a
 | **Styling & Fonts** | Dark crimson glass UI (`public/assets/style.css`: `--bg: #060608`, `--red: #f2323a`, `--brand: #ca0005`, `--paper: #f2f3f5`). Self-hosted `Panchang` (display) & `Pilcrow Rounded` (body) WOFF2 fonts, self-hosted Tabler SVG sprite (`public/assets/icons.svg`), Lenis smooth wheel (`public/assets/vendor/lenis.min.js`), low-power WebGL background shader (`#waves`, throttled & paused when `document.hidden`), plus WebGL2 shaders in Profile Builder Studio (`PromptBar` & `RefineFrame`). |
 | **Hosting (Frontend + API)** | **Cloudflare Pages** project `scarletpic` (`https://scarletpic.pages.dev` → custom domain **`https://lucidity.lat`**), configured via `wrangler.jsonc` (`pages_build_output_dir = "public"`, `compatibility_date = "2026-12-23"`, `[ai] binding = "AI"`). |
 | **Server-Side AI Function** | `functions/api/compose.js` (`POST /api/compose`) — Cloudflare Pages Function invoking Workers AI (`context.env.AI`) with structured JSON output, 4.5s timeout, secondary model fallback, and deterministic bilingual FR/EN fallback. |
-| **Media CDN (R2)** | **Cloudflare R2 Standard** bucket `scarletpic-media` mapped to **`https://media.lucidity.lat`** (**183,471** objects, **8,253,129,375 B** = **7.686 GiB** / **8.253 GB**, `1.747 GB` headroom under R2's 10 GB Free Tier). CORS allows `https://lucidity.lat` and `https://scarletpic.pages.dev` so `<canvas>` WebP→PNG export, GIF fetch, and WebGL2 `RefineFrame` texture uploads succeed cleanly. |
+| **Media CDN (R2)** | **Cloudflare R2 Standard** bucket `scarletpic-media` mapped to **`https://media.lucidity.lat`** (**183,471** objects, **8,658,685,682 B** = **8.064 GiB** / **8.659 GB**, `1.341 GB` headroom under R2's 10 GB Free Tier). CORS allows `https://lucidity.lat` and `https://scarletpic.pages.dev` so `<canvas>` WebP→PNG export, GIF fetch, and WebGL2 `RefineFrame` texture uploads succeed cleanly. |
 | **SEO & Manifest Build** | `tools/build-site.mjs` resolves origin via `--site-url` → `SITE_URL` → `CF_PAGES_URL` → `URL` → `site.config.json`, and media base via `--media-base` → `MEDIA_BASE` → `site.config.json`. Writes `public/robots.txt`, `public/sitemap.xml` (684 pages, 24,590 capped `<image:loc>` entries using `https://media.lucidity.lat/media/images/...`, `2.94 MiB`), syncs `public/data/manifest.json` (preserving & auto-discovering sharded AI tag files), and injects `<link rel="canonical">`, `<meta property="og:url">`, `<meta name="scarletpic-media-base">`, and `<link rel="preconnect" href="https://media.lucidity.lat" crossorigin>` into `public/index.html`. |
 | **Line Endings & Git** | `.gitattributes` enforces `eol=lf` on all text/code/JSON/Markdown files and `binary` on `*.webp`, `*.gif`, `*.woff2`. `.gitignore` excludes `public/media/`, `.models/`, `.venv/`, `.venv*/`, `__pycache__/`, `.netlify/`, `*.pyc`. Historical `public/media/` blobs were stripped via `git-filter-repo` so `.git` stays lean. |
 
@@ -67,7 +67,7 @@ Run `npm run check` or `node tools/check-site.mjs --remote-media --require-compl
    - **No redirects:** `netlify.toml` and all served files must not contain `[[redirects]]`, `http-equiv="refresh"`, `location.assign(`, or `location.replace(`.
    - **Cloudflare Pages & Builder invariants:** `wrangler.jsonc` defines `pages_build_output_dir = "public"` and Workers AI binding `"AI"`; `functions/api/compose.js` uses `context.env?.AI` in `onRequestPost`; `builder_ui.js` calls same-origin `fetch('/api/compose'` with zero external AI provider URLs; `prompt_bar.js` contains the `#version 300 es` fluted shader (`flute`, `lens`, `shine`, `bloom`, `grain`) and morphing `ARROW_UP`/`SQUARE` paths; `refine_frame.js` contains `#version 300 es`, `textureLod`, `LINEAR_MIPMAP_LINEAR`, and `crossOrigin = 'anonymous'`.
    - **Dual-file CSP parity:** `netlify.toml` and `public/_headers` `Content-Security-Policy` headers must match identically and allow `'self'` + `https://media.lucidity.lat` (and configured `site.config.json` `mediaBase`) in both `img-src` and `connect-src`.
-   - **Cloudflare Pages 25 MiB per-file safety guard:** Every file in `public/data/` and `public/sitemap.xml` must be strictly `< 24 MiB` (`25,165,824` bytes). Currently max file is `public/data/catalogue.json` at `22,337,006 B` (`21.30 MiB`).
+   - **Cloudflare Pages 25 MiB per-file safety guard:** Every file in `public/data/` and `public/sitemap.xml` must be strictly `< 24 MiB` (`25,165,824` bytes). Currently max file is `public/data/catalogue.json` at `22,418,989 B` (`21.38 MiB`).
 6. **Manifest & Sharded AI Tags Validation (All 5 Categories)**
    - Validates `public/data/manifest.json` (`version === 1`, `brand === "ScarletPic"`, exact category counts, valid relative `data/*.json` paths, valid string or non-empty shard array for each `ai` spec).
    - Validates every AI shard across all 5 categories: known IDs only, **0 duplicate IDs across shards**, unique tags per item, `category` in `['general', 'character']`, `score` in `[0, 1]`, `score + 0.00005 >= threshold`, sorted descending.
@@ -77,7 +77,7 @@ Run `npm run check` or `node tools/check-site.mjs --remote-media --require-compl
 
 ---
 
-## 3. Exact JSON Schemas (`public/data/` — 17 files, 103.50 MiB total)
+## 3. Exact JSON Schemas (`public/data/` — 17 files, 103.59 MiB total)
 
 ### 3.1 `public/data/manifest.json` (`930 B`)
 
@@ -124,12 +124,12 @@ Run `npm run check` or `node tools/check-site.mjs --remote-media --require-compl
 }
 ```
 
-### 3.2 `public/data/catalogue.json` (`21.30 MiB` · `65,570` PFPs · `6,039` posts)
+### 3.2 `public/data/catalogue.json` (`21.38 MiB` · `65,570` PFPs · `6,039` posts)
 
 - **Composition:** `8,213` original archive (`<post>-<nn>`) + `31,192` *Your Profile* (`yp-...`) + `26,165` *Anilaev* (`anilaev-...`).
 - **Palettes:** `limited: 42,448`, `monochrome: 13,011`, `multicolor: 10,111`.
 - **Colors:** `black: 3,632`, `blue: 7,174`, `brown: 7,991`, `cyan: 1,465`, `gray: 26,037`, `green: 1,181`, `orange: 6,347`, `pink: 1,822`, `purple: 1,966`, `red: 6,472`, `white: 581`, `yellow: 902`.
-- **Styles:** `anime: 41,550`, `real: 12,828`, `art: 2,979`, inferred from AI tags for the `8,213` original archive rows. `6` rows are animated `.gif` (`ext: "gif"` / `animated: true`).
+- **Styles:** `anime: 41,550`, `real: 12,828`, `art: 2,979`, inferred from AI tags for the `8,213` original archive rows. `944` rows are animated `.gif` (`ext: "gif"` / `animated: true`).
 
 ```json
 {
@@ -168,19 +168,19 @@ Every shard shares the schema `{ "model": "SmilingWolf/wd-swinv2-tagger-v3", "pa
 
 ### 3.4 `public/data/profiles.json` (`2.23 MiB` · `2,963` profiles) & `profiles-ai-tags.json` (`4.14 MiB`)
 
-- **Totals:** `2,963` profiles (`2,945` Full Kits / `99.4%`, `363` paired kits, `636` animated GIF kits, `7` partial, `11` preview-only) across **7** sources: `yudzuruhub` (277), `ketaksetamin` (896), `dscrdprfl` (266), `disocordprofile` (205), `reicawi` (290), `delhope_discord` (213), `community` (*Your Profile*, 816).
+- **Totals:** `2,963` profiles (`2,945` Full Kits / `99.4%`, `363` paired kits, `807` animated GIF kits, `7` partial, `11` preview-only) across **7** sources: `yudzuruhub` (277), `ketaksetamin` (896), `dscrdprfl` (266), `disocordprofile` (205), `reicawi` (290), `delhope_discord` (213), `community` (*Your Profile*, 816).
 - **AI Tags:** `2,963 / 2,963` profiles tagged (`76,486` predictions, `3,088` distinct tags, `191` distinct characters) under root key `"profiles"`.
 - **Path rule:** `pfp`, `banner`, `pfp2`, `banner2` must be relative `media/profiles/...` paths and must never point to `*-preview.*` or `*-thumb.*`.
 
 ### 3.5 `public/data/matching.json` (`2.33 MiB` · `3,691` pairs) & `matching-ai-tags.json` (`5.19 MiB`)
 
-- **Sources:** `avatarka_oboi7` (*Avatarka Pairs*, 1,416), `anilaev` (*Anilaev Pairs*, 480), `community` (*Your Profile*, 1,795).
+- **Sources:** `avatarka_oboi7` (*Avatarka Pairs*, 1,416), `anilaev` (*Anilaev Pairs*, 480), `community` (*Your Profile*, 1,795; `120` animated GIF pairs).
 - **Item fields:** `id`, `source`, `sourceLabel`, `name`, `date`, `postUrl`, `thumb1`, `thumb2`, `image1`, `image2`, `width1`, `height1`, `width2`, `height2`, `color`, `palette`, `paletteColors`, `brightness`, `tags`.
 - **AI Tags:** `3,691 / 3,691` items tagged (`95,015` predictions, `3,360` distinct tags, `362` distinct characters) under root key `"items"` (merged across `image1` + `image2` by max score per tag).
 
-### 3.6 `public/data/banners.json` (`1.23 MiB` · `2,392` items) & `banners-ai-tags.json` (`1.81 MiB`)
+### 3.6 `public/data/banners.json` (`1.24 MiB` · `2,392` items) & `banners-ai-tags.json` (`1.81 MiB`)
 
-- **Sources:** `community` (*Your Profile*, 2,392: `951` anime, `925` art, `516` real, `37` animated GIFs). At runtime, `app.js` also surfaces banners extracted from `profiles.json` (`extractBannersFromProfiles`).
+- **Sources:** `community` (*Your Profile*, 2,392: `951` anime, `925` art, `516` real, `843` animated GIFs). At runtime, `app.js` also surfaces banners extracted from `profiles.json` (`extractBannersFromProfiles`).
 - **Item fields:** `id`, `source`, `sourceLabel`, `name`, `date`, `style`, `animated`, `thumb`, `image`, `width`, `height`, `hex`, `colors` (`[primary, accent]` Nitro pair), `color`, `palette`, `paletteColors`, `brightness`, `tags`.
 - **AI Tags:** `2,392 / 2,392` items tagged (`32,270` predictions, `2,176` distinct tags, `169` distinct characters) under root key `"items"`.
 
@@ -268,8 +268,8 @@ All binary media was migrated off Git onto **Cloudflare R2 Standard** (`https://
 
 | Store | Contents | Objects / Files | Size | Free-Tier / Cap Headroom |
 | --- | --- | ---: | ---: | --- |
-| **Cloudflare R2 (`scarletpic-media`)** | `media/images/` (65,570), `media/thumbs/` (65,570), `media/wallpapers/` (20,572), `media/matching/` (14,764), `media/profiles/` (12,211), `media/banners/` (4,784) | **183,471 objects** | **8.253 GB** (`7.686 GiB`) | `1.747 GB` under R2's 10 GB Standard Free Tier |
-| **Cloudflare Pages (`public/` + `functions/`)** | HTML/CSS/JS/fonts + `public/data/` (17 JSONs, `103.50 MiB`) + `sitemap.xml` (`2.94 MiB`) + `/api/compose` | ~36 files | ~107 MiB total | Max single file `21.30 MiB` (`< 24 MiB` guard / `< 25 MiB` CF Pages cap) |
+| **Cloudflare R2 (`scarletpic-media`)** | `media/images/` (65,570), `media/thumbs/` (65,570), `media/wallpapers/` (20,572), `media/matching/` (14,764), `media/profiles/` (12,211), `media/banners/` (4,784) | **183,471 objects** | **8.659 GB** (`8.064 GiB`) | `1.341 GB` under R2's 10 GB Standard Free Tier |
+| **Cloudflare Pages (`public/` + `functions/`)** | HTML/CSS/JS/fonts + `public/data/` (17 JSONs, `103.59 MiB`) + `sitemap.xml` (`2.94 MiB`) + `/api/compose` | ~36 files | ~107 MiB total | Max single file `21.38 MiB` (`< 24 MiB` guard / `< 25 MiB` CF Pages cap) |
 | **Git Repository (`.git`)** | Source code, tools, functions, docs, and JSON datasets (`public/media/` gitignored) | — | Lean (text/JSON only) | Well below GitHub's 1 GB soft recommendation |
 
 ### Adding Future Assets Safely
