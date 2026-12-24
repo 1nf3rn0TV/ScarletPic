@@ -1,5 +1,6 @@
 import {cleanTags, discoveryHash, downloadMediaAsset, inferItemStyle, isGifPath, mediaUrl} from './gallery_logic.js';
 import {PROFILE_SWATCHES, normalizeHex} from './profiles_ui.js';
+import {createMorphStage, attachSwipeNav} from './morph_stage.js';
 
 const COLOR_ORDER = ['black', 'white', 'gray', 'red', 'pink', 'purple', 'blue', 'cyan', 'green', 'yellow', 'orange', 'brown'];
 const PALETTE_NAMES = {multicolor: 'Multicolor', limited: 'Limited palette', monochrome: 'Monochrome'};
@@ -625,6 +626,7 @@ export function createMatchingViewer({
   $('#close-matching-viewer').addEventListener('click', close);
   $('#mv-prev').addEventListener('click', () => navigate(-1));
   $('#mv-next').addEventListener('click', () => navigate(1));
+  attachSwipeNav(stage, navigate);
   $('#mv-save').addEventListener('click', () => { if (currentItem) onToggleSave(currentItem.id); });
   $('#mv-retry').addEventListener('click', () => { if (currentItem) loadPairImages(currentItem, true); });
 
@@ -730,26 +732,51 @@ export function createWallpaperViewer({
     if (lockscreen) updateLockClock();
   }
 
-  function loadImage(item, retry = false) {
+  const wvMorph = createMorphStage($('#wv-frame'), {
+    intensity: 0.55,
+    aberration: 0.35,
+    drift: 0.40,
+    duration: 560,
+    targetImgSelector: '#wv-image'
+  });
+
+  function loadImage(item, retry = false, morphDirection = 0) {
     openToken++;
     const token = openToken;
     const src = mediaUrl(item.image || item.thumb || '');
-    stage.classList.remove('loaded');
+    const finalSrc = retry ? `${src}${src.includes('?') ? '&' : '?'}retry=${Date.now()}` : src;
     errBox.hidden = true;
     img.onload = img.onerror = null;
     img.alt = item.name;
     if (!src) {
+      wvMorph.reset();
+      stage.classList.remove('loaded');
       errBox.hidden = false;
       return;
     }
-    img.onload = async () => {
-      try { await img.decode(); } catch {}
-      if (token === openToken) stage.classList.add('loaded');
-    };
-    img.onerror = () => {
-      if (token === openToken) errBox.hidden = false;
-    };
-    img.src = retry ? `${src}${src.includes('?') ? '&' : '?'}retry=${Date.now()}` : src;
+    if (dialog.open && morphDirection !== 0 && !retry) {
+      wvMorph.transitionTo(finalSrc, morphDirection);
+      img.onload = async () => {
+        try { await img.decode(); } catch {}
+        if (token === openToken) stage.classList.add('loaded');
+      };
+      img.onerror = () => {
+        if (token === openToken) { wvMorph.cancel(); errBox.hidden = false; }
+      };
+      img.src = finalSrc;
+    } else {
+      wvMorph.reset();
+      stage.classList.remove('loaded');
+      img.onload = async () => {
+        try { await img.decode(); } catch {}
+        if (token === openToken) stage.classList.add('loaded');
+      };
+      img.onerror = () => {
+        if (token === openToken) errBox.hidden = false;
+      };
+      img.src = finalSrc;
+      wvMorph.setCurrent(finalSrc);
+    }
   }
 
   function updateSaveButton() {
@@ -769,7 +796,7 @@ export function createWallpaperViewer({
     $('#wv-next').disabled = pos < 0 || pos >= list.length - 1;
   }
 
-  function open(item, updateHistory = true) {
+  function open(item, updateHistory = true, morphDirection = 0) {
     if (!item) return;
     currentItem = item;
     applyLockscreen();
@@ -788,7 +815,7 @@ export function createWallpaperViewer({
       tgLink.hidden = true;
     }
 
-    loadImage(item, false);
+    loadImage(item, false, morphDirection);
     updateSaveButton();
     updateNavButtons();
 
@@ -816,8 +843,9 @@ export function createWallpaperViewer({
     const list = getFiltered();
     const idx = list.findIndex(entry => entry.id === currentItem.id);
     const next = list[idx + direction];
-    if (next) open(next);
+    if (next) open(next, true, direction);
   }
+  attachSwipeNav(stage, navigate);
 
   async function runDownload(button, format) {
     if (!currentItem) return;
@@ -852,6 +880,7 @@ export function createWallpaperViewer({
   dialog.addEventListener('close', () => {
     currentItem = null;
     openToken++;
+    wvMorph.reset();
     img.onload = img.onerror = null;
     img.removeAttribute('src');
     onResumeScroll?.();
@@ -902,11 +931,26 @@ export function createBannerViewer({
     }
   }
 
-  function loadImages(item, retry = false) {
+  const bvFullMorph = createMorphStage(fullImg.parentElement, {
+    intensity: 0.55,
+    aberration: 0.35,
+    drift: 0.40,
+    duration: 560,
+    targetImgSelector: '#bv-full-img'
+  });
+  const bvCropMorph = createMorphStage(cropImg.parentElement, {
+    intensity: 0.55,
+    aberration: 0.35,
+    drift: 0.40,
+    duration: 560,
+    fit: 'cover',
+    targetImgSelector: '#bv-banner-img'
+  });
+
+  function loadImages(item, retry = false, morphDirection = 0) {
     openToken++;
     const token = openToken;
     const src = mediaUrl(item.image || item.thumb || '');
-    stage.classList.remove('loaded');
     errBox.hidden = true;
     const finalSrc = src ? (retry ? `${src}${src.includes('?') ? '&' : '?'}retry=${Date.now()}` : src) : '';
 
@@ -915,8 +959,23 @@ export function createBannerViewer({
       img.alt = `${item.name} banner`;
     }
     if (!finalSrc) {
+      bvFullMorph.reset();
+      bvCropMorph.reset();
+      stage.classList.remove('loaded');
       errBox.hidden = false;
       return;
+    }
+
+    const doMorph = dialog.open && morphDirection !== 0 && !retry;
+    if (doMorph) {
+      if (mode === 'full') bvFullMorph.transitionTo(finalSrc, morphDirection);
+      else bvCropMorph.transitionTo(finalSrc, morphDirection);
+    } else {
+      bvFullMorph.reset();
+      bvCropMorph.reset();
+      stage.classList.remove('loaded');
+      bvFullMorph.setCurrent(finalSrc);
+      bvCropMorph.setCurrent(finalSrc);
     }
 
     let settled = false;
@@ -927,7 +986,7 @@ export function createBannerViewer({
     };
     cropImg.onload = async () => { try { await cropImg.decode(); } catch {} markLoaded(); };
     fullImg.onload = async () => { try { await fullImg.decode(); } catch {} markLoaded(); };
-    cropImg.onerror = () => { if (token === openToken) errBox.hidden = false; };
+    cropImg.onerror = () => { if (token === openToken) { bvFullMorph.cancel(); bvCropMorph.cancel(); errBox.hidden = false; } };
     cropImg.src = finalSrc;
     fullImg.src = finalSrc;
   }
@@ -949,7 +1008,7 @@ export function createBannerViewer({
     $('#bv-next').disabled = pos < 0 || pos >= list.length - 1;
   }
 
-  function open(item, updateHistory = true) {
+  function open(item, updateHistory = true, morphDirection = 0) {
     if (!item) return;
     currentItem = item;
     applyMode();
@@ -979,7 +1038,7 @@ export function createBannerViewer({
     $('#bv-download').innerHTML = `${icon('download')} Download Banner (${isGif ? 'GIF' : 'PNG'})`;
     $('#bv-download-original').hidden = isGif;
 
-    loadImages(item, false);
+    loadImages(item, false, morphDirection);
     updateSaveButton();
     updateNavButtons();
 
@@ -1007,8 +1066,9 @@ export function createBannerViewer({
     const list = getFiltered();
     const idx = list.findIndex(entry => entry.id === currentItem.id);
     const next = list[idx + direction];
-    if (next) open(next);
+    if (next) open(next, true, direction);
   }
+  attachSwipeNav(stage, navigate);
 
   async function runDownload(button, format) {
     if (!currentItem) return;
@@ -1052,6 +1112,8 @@ export function createBannerViewer({
   dialog.addEventListener('close', () => {
     currentItem = null;
     openToken++;
+    bvFullMorph.reset();
+    bvCropMorph.reset();
     for (const img of [cropImg, fullImg]) {
       img.onload = img.onerror = null;
       img.removeAttribute('src');

@@ -557,7 +557,28 @@ dialog{color:var(--paper);border:1px solid rgba(255,255,255,.12);padding:0;outli
 
 .loading-brand{display:inline-flex;align-items:center;gap:12px}
 .brand-mark{width:28px;height:28px;flex-shrink:0;filter:drop-shadow(0 0 8px rgba(242,50,58,.36));transition:transform .38s var(--spring),filter .3s var(--curve)}
-.brand-mark-lg{width:42px;height:42px}
+.brand-mark-lg{width:42px;height:42px;filter:none}
+
+/* Smooth GPU-composited loading cover (bar stays rock-solid; only logo smoothly breathes) */
+.loading-cover{background:radial-gradient(ellipse at 50% 48%,rgba(110,8,18,.24),#060608 62%);backdrop-filter:none}
+.loading-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;width:min(420px,calc(100vw - 40px))}
+.loading-mark{animation:none;font:600 clamp(24px,6.2vw,38px)/1.25 var(--display);letter-spacing:-.045em}
+.loading-brand{position:relative;display:inline-flex;align-items:center;gap:13px;will-change:transform,opacity;backface-visibility:hidden;transform:translate3d(0,0,0) scale3d(1,1,1) rotateZ(.01deg);animation:lucid-breathe 3.4s cubic-bezier(.37,0,.63,1) infinite}
+.loading-icon-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex-shrink:0}
+.loading-icon-wrap::before{content:'';position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(circle,rgba(242,50,58,.34) 0%,rgba(242,50,58,.08) 45%,transparent 72%);pointer-events:none;will-change:transform,opacity;animation:lucid-aura 3.4s cubic-bezier(.37,0,.63,1) infinite}
+.loading-wordmark{color:#f5f6f9}
+.loading-line{width:min(280px,74vw);height:3px;margin-top:24px;border-radius:99px;background:rgba(255,255,255,.075);position:relative;overflow:hidden;transform:none;animation:none}
+.loading-line i{display:block;position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#9c0d18,#f2323a 55%,#ff6b74);transform:scaleX(.04);transform-origin:left center;will-change:transform;transition:none}
+.loading-cover p{margin-top:18px;color:var(--faint);font-size:12px;letter-spacing:.01em}
+.loading-cover.leaving .loading-brand,.loading-cover.leaving .loading-icon-wrap::before{animation-play-state:paused}
+@keyframes lucid-breathe{
+  0%,100%{transform:translate3d(0,1px,0) scale3d(.988,.988,1) rotateZ(.01deg);opacity:.86}
+  50%{transform:translate3d(0,-1.5px,0) scale3d(1.018,1.018,1) rotateZ(.01deg);opacity:1}
+}
+@keyframes lucid-aura{
+  0%,100%{transform:scale3d(.88,.88,1);opacity:.55}
+  50%{transform:scale3d(1.16,1.16,1);opacity:1}
+}
 
 /* Full-viewport edge-to-edge shell */
 .app-shell{display:block;width:100%;max-width:none;height:100dvh;padding:0;margin:0;position:relative;overflow:hidden}
@@ -723,4 +744,22 @@ dialog{color:var(--paper);border:1px solid rgba(255,255,255,.12);padding:0;outli
 }
 @media(max-width:380px){
   .saved-pill-label{display:none}
+}
+
+/* WebGL2 Liquid "Melt" MorphSlider Stage Transitions + Fallback */
+.viewer-arrow{z-index:4}
+.bv-full-wrap{position:relative}
+.morph-stage-canvas{position:absolute;pointer-events:none;z-index:2;opacity:0;border-radius:8px}
+.morph-stage-canvas.active{opacity:1}
+.viewer-stage.is-morphing>img,.wv-frame.is-morphing>img,.bv-full-wrap.is-morphing>img,.bv-discord-banner.is-morphing>img{opacity:0!important;transition:none!important}
+.viewer-stage.is-morphing .viewer-skeleton{opacity:0!important}
+.morph-css-next>img,.wv-frame.morph-css-next>img,.bv-full-wrap.morph-css-next>img,.bv-discord-banner.morph-css-next>img{animation:morph-drift-next .38s var(--curve) both}
+.morph-css-prev>img,.wv-frame.morph-css-prev>img,.bv-full-wrap.morph-css-prev>img,.bv-discord-banner.morph-css-prev>img{animation:morph-drift-prev .38s var(--curve) both}
+@keyframes morph-drift-next{
+  from{opacity:.22;filter:blur(9px) saturate(1.25);transform:translate3d(26px,0,0) scale(1.03)}
+  to{opacity:1;filter:blur(0) saturate(1);transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes morph-drift-prev{
+  from{opacity:.22;filter:blur(9px) saturate(1.25);transform:translate3d(-26px,0,0) scale(1.03)}
+  to{opacity:1;filter:blur(0) saturate(1);transform:translate3d(0,0,0) scale(1)}
 }

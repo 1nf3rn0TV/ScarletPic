@@ -10,12 +10,12 @@
   <meta property="og:type" content="website">
   <meta property="og:description" content="Compose Discord Nitro profiles in Profile Builder Studio or explore PFPs, Ready Profiles, Matching pairs, Banners, and Wallpapers on lucidity.lat.">
   <title>lucidity.lat | Visual Archive &amp; Profile Studio</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.svg?v=20261225a" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/panchang-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/pilcrow-rounded.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/style.css?v=20261225a">
   <script defer src="assets/vendor/lenis.min.js"></script>
-  <script type="module" src="assets/app.js"></script>
+  <script type="module" src="assets/app.js?v=20261225a"></script>
   <link rel="canonical" href="https://lucidity.lat/" data-site-base="https://lucidity.lat/">
   <meta property="og:url" content="https://lucidity.lat/">
   <meta name="scarletpic-media-base" content="https://media.lucidity.lat/">
@@ -25,24 +25,28 @@
   <canvas id="waves" aria-hidden="true"></canvas>
   <div class="ambient" aria-hidden="true"></div>
   <div id="loading-cover" class="loading-cover" role="status" aria-live="polite">
-    <div class="loading-mark">
-      <span class="loading-brand">
-        <svg class="brand-mark brand-mark-lg" viewBox="0 0 64 64" aria-hidden="true">
-          <defs>
-            <linearGradient id="lucid-ring-load" x1="12" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ff6b74"/><stop offset="55%" stop-color="#f2323a"/><stop offset="100%" stop-color="#8b0d1a"/></linearGradient>
-            <linearGradient id="lucid-star-load" x1="32" y1="12" x2="32" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff"/><stop offset="70%" stop-color="#ffd5d8"/><stop offset="100%" stop-color="#ff5864"/></linearGradient>
-          </defs>
-          <path d="M8 32C15 20.5 23.2 15.5 32 15.5C40.8 15.5 49 20.5 56 32C49 43.5 40.8 48.5 32 48.5C23.2 48.5 15 43.5 8 32Z" fill="rgba(242,50,58,0.14)" stroke="url(#lucid-ring-load)" stroke-width="3.2" stroke-linejoin="round"/>
-          <path d="M32 12.5C33.5 24 40 30.5 51.5 32C40 33.5 33.5 40 32 51.5C30.5 40 24 33.5 12.5 32C24 30.5 30.5 24 32 12.5Z" fill="url(#lucid-star-load)"/>
-          <circle cx="32" cy="32" r="3.6" fill="#090509"/>
-          <circle cx="32" cy="32" r="1.9" fill="#ff3946"/>
-        </svg>
-        <span>lucidity<span class="red">.lat</span></span>
-      </span>
-      <div class="loading-line"><i id="loading-progress"></i></div>
+    <div class="loading-stage">
+      <div class="loading-mark">
+        <span class="loading-brand">
+          <span class="loading-icon-wrap" aria-hidden="true">
+            <svg class="brand-mark brand-mark-lg" viewBox="0 0 64 64">
+              <defs>
+                <linearGradient id="lucid-ring-load" x1="12" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ff6b74"/><stop offset="55%" stop-color="#f2323a"/><stop offset="100%" stop-color="#8b0d1a"/></linearGradient>
+                <linearGradient id="lucid-star-load" x1="32" y1="12" x2="32" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff"/><stop offset="70%" stop-color="#ffd5d8"/><stop offset="100%" stop-color="#ff5864"/></linearGradient>
+              </defs>
+              <path d="M8 32C15 20.5 23.2 15.5 32 15.5C40.8 15.5 49 20.5 56 32C49 43.5 40.8 48.5 32 48.5C23.2 48.5 15 43.5 8 32Z" fill="rgba(242,50,58,0.14)" stroke="url(#lucid-ring-load)" stroke-width="3.2" stroke-linejoin="round"/>
+              <path d="M32 12.5C33.5 24 40 30.5 51.5 32C40 33.5 33.5 40 32 51.5C30.5 40 24 33.5 12.5 32C24 30.5 30.5 24 32 12.5Z" fill="url(#lucid-star-load)"/>
+              <circle cx="32" cy="32" r="3.6" fill="#090509"/>
+              <circle cx="32" cy="32" r="1.9" fill="#ff3946"/>
+            </svg>
+          </span>
+          <span class="loading-wordmark">lucidity<span class="red">.lat</span></span>
+        </span>
+      </div>
+      <div class="loading-line" aria-hidden="true"><i id="loading-progress"></i></div>
+      <p id="loading-message">Opening the archive</p>
+      <button id="boot-retry" class="key" hidden>Try again</button>
     </div>
-    <p id="loading-message">Opening the archive</p>
-    <button id="boot-retry" class="key" hidden>Try again</button>
   </div>
   <div class="app-shell">
     <header id="topbar" class="topbar glass">

@@ -1,4 +1,5 @@
 import {cleanTags, discoveryHash, downloadMediaAsset, isGifPath, mediaUrl} from './gallery_logic.js';
+import {attachSwipeNav} from './morph_stage.js';
 
 export {isGifPath};
 
@@ -745,6 +746,7 @@ export function createProfileViewer({
   $('#close-profile-viewer').addEventListener('click', close);
   $('#pv-prev').addEventListener('click', () => navigate(-1));
   $('#pv-next').addEventListener('click', () => navigate(1));
+  attachSwipeNav(stage, navigate);
   $('#pv-save').addEventListener('click', () => {
     if (currentProfile) onToggleSave(currentProfile.id);
   });

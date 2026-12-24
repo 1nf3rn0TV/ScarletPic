@@ -39,6 +39,7 @@ import {
   createBannerViewer
 } from './collections_ui.js';
 import {createBuilderStudio} from './builder_ui.js';
+import {createMorphStage, attachSwipeNav} from './morph_stage.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -539,59 +540,85 @@ async function ensureCategoryLoaded(cat) {
     const aiSpec = (Array.isArray(rawAi) ? rawAi.length > 0 : Boolean(rawAi)) ? rawAi : defaultAi;
     const fieldKey = cat === 'pfps' ? 'images' : cat === 'profiles' ? 'profiles' : 'items';
 
-    const [dataRes, aiData] = await Promise.all([
-      fetch(dataPath).catch(() => null),
-      fetchMergedAi(aiSpec, fieldKey)
-    ]);
+    const aiPromise = fetchMergedAi(aiSpec, fieldKey);
+    const deferPfpAi = cat === 'pfps' && !state.query && !state.tag && state.view !== 'builder';
 
     if (cat === 'pfps') {
+      const dataRes = await fetch(dataPath).catch(() => null);
       if (!dataRes || !dataRes.ok) throw new Error('The image catalogue could not load.');
       catalogue = await dataRes.json();
       if (!Array.isArray(catalogue.images) || !catalogue.images.length) throw new Error('The image catalogue is empty.');
-      if (aiData && typeof aiData.images === 'object') aiInfo = aiData;
       allImages = catalogue.images;
       byId = new Map(allImages.map(row => [row.id, row]));
       if (allImages.length) {
         for (const id of [...savedByCategory.pfps]) if (!byId.has(id)) savedByCategory.pfps.delete(id);
       }
-      allImages.forEach(indexRow);
-      rebuildTagOptions();
-    } else if (cat === 'profiles') {
-      if (aiData && typeof aiData.profiles === 'object') profilesAiInfo = aiData;
-      if (dataRes?.ok) {
-        try {
-          const pdata = await dataRes.json();
-          if (pdata && Array.isArray(pdata.profiles)) profilesMeta = pdata;
-        } catch {}
+      const applyPfpAi = aiData => {
+        if (!aiData || typeof aiData.images !== 'object') return;
+        aiInfo = aiData;
+        allImages.forEach(indexRow);
+        rebuildTagOptions();
+        if (booted) {
+          if (activeCategory() === 'pfps' && (state.query || state.tag)) {
+            applyFilters(false, false);
+          } else {
+            updateHeader();
+          }
+          if (currentImage) updateViewerTags();
+        }
+      };
+      if (deferPfpAi) {
+        allImages.forEach(indexRow);
+        rebuildTagOptions();
+        aiPromise.then(applyPfpAi).catch(() => {});
+      } else {
+        const aiData = await aiPromise;
+        if (aiData && typeof aiData.images === 'object') aiInfo = aiData;
+        allImages.forEach(indexRow);
+        rebuildTagOptions();
       }
-      rebuildProfileIndexes();
-    } else if (cat === 'matching') {
-      if (aiData && typeof aiData.items === 'object') matchingAiInfo = aiData;
-      if (dataRes?.ok) {
-        try {
-          const mdata = await dataRes.json();
-          if (mdata && Array.isArray(mdata.items)) matchingMeta = mdata;
-        } catch {}
+    } else {
+      const [dataRes, aiData] = await Promise.all([
+        fetch(dataPath).catch(() => null),
+        aiPromise
+      ]);
+      if (cat === 'profiles') {
+        if (aiData && typeof aiData.profiles === 'object') profilesAiInfo = aiData;
+        if (dataRes?.ok) {
+          try {
+            const pdata = await dataRes.json();
+            if (pdata && Array.isArray(pdata.profiles)) profilesMeta = pdata;
+          } catch {}
+        }
+        rebuildProfileIndexes();
+      } else if (cat === 'matching') {
+        if (aiData && typeof aiData.items === 'object') matchingAiInfo = aiData;
+        if (dataRes?.ok) {
+          try {
+            const mdata = await dataRes.json();
+            if (mdata && Array.isArray(mdata.items)) matchingMeta = mdata;
+          } catch {}
+        }
+        rebuildMatchingIndexes();
+      } else if (cat === 'banners') {
+        if (aiData && typeof aiData.items === 'object') bannersAiInfo = aiData;
+        if (dataRes?.ok) {
+          try {
+            const bdata = await dataRes.json();
+            if (bdata && Array.isArray(bdata.items)) bannersMeta = bdata;
+          } catch {}
+        }
+        rebuildBannersIndexes();
+      } else if (cat === 'wallpapers') {
+        if (aiData && typeof aiData.items === 'object') wallpapersAiInfo = aiData;
+        if (dataRes?.ok) {
+          try {
+            const wdata = await dataRes.json();
+            if (wdata && Array.isArray(wdata.items)) wallpapersMeta = wdata;
+          } catch {}
+        }
+        rebuildWallpapersIndexes();
       }
-      rebuildMatchingIndexes();
-    } else if (cat === 'banners') {
-      if (aiData && typeof aiData.items === 'object') bannersAiInfo = aiData;
-      if (dataRes?.ok) {
-        try {
-          const bdata = await dataRes.json();
-          if (bdata && Array.isArray(bdata.items)) bannersMeta = bdata;
-        } catch {}
-      }
-      rebuildBannersIndexes();
-    } else if (cat === 'wallpapers') {
-      if (aiData && typeof aiData.items === 'object') wallpapersAiInfo = aiData;
-      if (dataRes?.ok) {
-        try {
-          const wdata = await dataRes.json();
-          if (wdata && Array.isArray(wdata.items)) wallpapersMeta = wdata;
-        } catch {}
-      }
-      rebuildWallpapersIndexes();
     }
     categoryStatus[cat] = 'loaded';
   })().finally(() => {
@@ -1037,7 +1064,28 @@ function renderPagination() {
     if (current) { glider.style.width = `${current.offsetWidth}px`; glider.style.transform = `translateX(${current.offsetLeft}px)`; }
   });
 }
-function goToPage(page) { state.page = page; applyFilters(true, false); viewport.focus({preventScroll: true}); }
+function goToPage(page) {
+  const clampedTarget = Math.max(1, Math.min(pageView.pageCount || 1, page));
+  const maxScroll = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+  const scrollRatio = maxScroll > 0 ? Math.min(1, Math.max(0, viewport.scrollTop / maxScroll)) : 0;
+  state.page = clampedTarget;
+  applyFilters(false, false);
+  const restoreScroll = () => {
+    const nextMax = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+    const targetTop = Math.round(scrollRatio * nextMax);
+    if (lenis) {
+      lenis.resize();
+      lenis.scrollTo(targetTop, {immediate: true, force: true});
+    } else {
+      viewport.scrollTop = targetTop;
+    }
+    renderWindow();
+    headerController.onScroll(viewport.scrollTop);
+  };
+  restoreScroll();
+  requestAnimationFrame(restoreScroll);
+  viewport.focus({preventScroll: true});
+}
 $('#page-previous').addEventListener('click', () => goToPage(state.page - 1));
 $('#page-next').addEventListener('click', () => goToPage(state.page + 1));
 $('#mini-prev').addEventListener('click', () => goToPage(state.page - 1));
@@ -1644,15 +1692,36 @@ function updateViewerTags() {
 }
 function updateViewerSave() { if (!currentImage) return; const button = $('#viewer-save'); const active = savedByCategory.pfps.has(currentImage.id); $('span', button).textContent = active ? 'Saved' : 'Save'; button.setAttribute('aria-pressed', String(active)); }
 
-function openViewer(row, updateHistory = true) {
+const pfpMorphStage = createMorphStage($('#viewer-stage'), {
+  intensity: 0.55,
+  aberration: 0.35,
+  drift: 0.40,
+  duration: 560,
+  targetImgSelector: '#viewer-image'
+});
+
+function openViewer(row, updateHistory = true, morphDirection = 0) {
   if (!row) return;
   closeMenu(); closeAllViewers('pfps');
+  const wasOpen = $('#viewer').open;
   currentImage = row; viewerToken++; const token = viewerToken;
   const viewer = $('#viewer'), stage = $('#viewer-stage'), image = $('#viewer-image');
-  stage.classList.remove('loaded'); $('#viewer-image-error').hidden = true; image.alt = row.name;
-  image.onload = async () => { try { await image.decode(); } catch {} if (token === viewerToken) stage.classList.add('loaded'); };
-  image.onerror = () => { if (token === viewerToken) $('#viewer-image-error').hidden = false; };
-  image.src = mediaUrl(pfpImagePath(row));
+  const nextSrc = mediaUrl(pfpImagePath(row));
+  $('#viewer-image-error').hidden = true; image.alt = row.name;
+
+  if (wasOpen && morphDirection !== 0) {
+    pfpMorphStage.transitionTo(nextSrc, morphDirection);
+    image.onload = async () => { try { await image.decode(); } catch {} if (token === viewerToken) stage.classList.add('loaded'); };
+    image.onerror = () => { if (token === viewerToken) { pfpMorphStage.cancel(); $('#viewer-image-error').hidden = false; } };
+    image.src = nextSrc;
+  } else {
+    pfpMorphStage.reset();
+    stage.classList.remove('loaded');
+    image.onload = async () => { try { await image.decode(); } catch {} if (token === viewerToken) stage.classList.add('loaded'); };
+    image.onerror = () => { if (token === viewerToken) $('#viewer-image-error').hidden = false; };
+    image.src = nextSrc;
+    pfpMorphStage.setCurrent(nextSrc);
+  }
   $('#viewer-title').textContent = row.name;
   $('#viewer-dimensions').textContent = `${(row.displayWidth || row.width).toLocaleString()} × ${(row.displayHeight || row.height).toLocaleString()} px${isPfpAnimated(row) ? ' · Animated GIF' : ''}`;
   $('#viewer-download').innerHTML = `${icon('download')}<span>${isPfpAnimated(row) ? 'GIF' : 'WebP'}</span>`;
@@ -1673,16 +1742,20 @@ function openViewer(row, updateHistory = true) {
   const position = filtered.findIndex(item => item.id === row.id);
   $('#previous-image').disabled = position <= 0;
   $('#next-image').disabled = position < 0 || position >= filtered.length - 1;
+  if (position > 0) pfpMorphStage.prefetch(mediaUrl(pfpImagePath(filtered[position - 1])));
+  if (position >= 0 && position < filtered.length - 1) pfpMorphStage.prefetch(mediaUrl(pfpImagePath(filtered[position + 1])));
   if (updateHistory) history.replaceState(null, '', `${location.pathname}${location.search}#image=${encodeURIComponent(row.id)}`);
 }
 function closeViewer() { if ($('#viewer').open) $('#viewer').close(); }
 $('#viewer').addEventListener('close', () => {
   currentImage = null; viewerToken++;
+  pfpMorphStage.reset();
   const image = $('#viewer-image'); image.onload = image.onerror = null; image.removeAttribute('src');
   lenis?.start();
   if (location.hash.startsWith('#image=')) history.replaceState(null, '', location.pathname + location.search);
 });
-function navigateViewer(direction) { if (!currentImage) return; const index = filtered.findIndex(row => row.id === currentImage.id); const next = filtered[index + direction]; if (next) openViewer(next); }
+function navigateViewer(direction) { if (!currentImage) return; const index = filtered.findIndex(row => row.id === currentImage.id); const next = filtered[index + direction]; if (next) openViewer(next, true, direction); }
+attachSwipeNav($('#viewer-stage'), navigateViewer);
 $('#close-viewer').addEventListener('click', closeViewer);
 $('#previous-image').addEventListener('click', () => navigateViewer(-1));
 $('#next-image').addEventListener('click', () => navigateViewer(1));
@@ -2272,7 +2345,28 @@ function startBackground() {
   } catch { canvas.hidden = true; return Promise.resolve(); }
 }
 const backgroundReady = startBackground();
-function progress(value) { $('#loading-progress').style.transform = `scaleX(${value})`; }
+const progressBarState = {shown: 0.04, target: 0.04, raf: 0, lastTs: 0};
+function progress(value) {
+  progressBarState.target = Math.max(0.04, Math.min(1, value));
+  if (progressBarState.raf) return;
+  progressBarState.lastTs = performance.now();
+  const step = now => {
+    progressBarState.raf = 0;
+    const dt = Math.min(0.05, Math.max(0.001, (now - progressBarState.lastTs) / 1000));
+    progressBarState.lastTs = now;
+    const alpha = 1 - Math.exp(-dt * 11.5);
+    progressBarState.shown += (progressBarState.target - progressBarState.shown) * alpha;
+    const bar = $('#loading-progress');
+    if (bar) bar.style.transform = `scaleX(${progressBarState.shown.toFixed(4)})`;
+    if (Math.abs(progressBarState.target - progressBarState.shown) > 0.002) {
+      progressBarState.raf = requestAnimationFrame(step);
+    } else {
+      progressBarState.shown = progressBarState.target;
+      if (bar) bar.style.transform = `scaleX(${progressBarState.shown})`;
+    }
+  };
+  progressBarState.raf = requestAnimationFrame(step);
+}
 
 async function boot() {
   progress(.12); $('#boot-retry').hidden = true;

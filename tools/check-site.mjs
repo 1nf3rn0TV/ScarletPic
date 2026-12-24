@@ -402,7 +402,7 @@ for(const [label,src] of [['app.js',app],['profiles_ui.js',profilesUi],['collect
 }
 
 for(const match of html.matchAll(/(?:href|src)="([^"#]+)"/g)){
-  const value=match[1].split('#')[0];
+  const value=match[1].split(/[?#]/)[0];
   if(!value||value==='./'||/^(https?:|data:)/.test(value))continue;
   await fs.access(path.join(root,'public',value));
 }
