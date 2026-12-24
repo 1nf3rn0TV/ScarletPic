@@ -1,24 +1,29 @@
 # ScarletPic
 
-**Live site:** [https://lucidity.lat](https://lucidity.lat) · **Ready Profiles:** [https://lucidity.lat/?view=profiles](https://lucidity.lat/?view=profiles)
+**Live site:** [https://lucidity.lat](https://lucidity.lat) · **Profile Builder Studio:** [https://lucidity.lat/?view=builder](https://lucidity.lat/?view=builder) · **Ready Profiles:** [https://lucidity.lat/?view=profiles](https://lucidity.lat/?view=profiles)
 
-ScarletPic is a fast, buildless static web app with dark crimson glass styling that combines two curated collections in one interface:
+ScarletPic is a fast, buildless static web app with dark crimson glass styling hosted on **Cloudflare Pages** with media served from **Cloudflare R2** (`https://media.lucidity.lat`). It combines **84,902** AI-tagged assets across **5 curated collections** and an interactive **AI Profile Builder Studio** in one unified interface:
 
-- **Explore** — **8,213** curated WebP images across **12** color groups, **3** palette classes, **398** grouped photo posts, and **105,299** WD14 v3 AI tag predictions.
-- **Ready Profiles** — **1,439** Discord profile themes (**1,433** downloadable Full Kits — **99.6%**, including **305** paired couple kits and **438** animated GIF kits — plus **3** partial kits and **3** preview-only entries) curated from `t.me/yudzuruhub`, `t.me/ketaksetamin`, and `t.me/dscrdprfl`, with **40,801** WD14 v3 AI tag predictions.
+- **PFPs** — **65,570** curated WebP/GIF avatars across **12** color groups, **3** palette classes, **6,039** grouped posts, and **1,016,141** WD14 v3 AI tag predictions across **7** sharded JSON files.
+- **Ready Profiles** — **2,963** Discord profile themes (**2,945** downloadable Full Kits — **99.4%**, including **363** paired couple kits and **636** animated GIF kits — plus **7** partial kits and **11** preview-only entries) across **7** curated sources, with **76,486** WD14 v3 AI tag predictions.
+- **Profile Builder Studio** — Compose custom Discord Nitro profiles from natural-language French or English prompts via a private same-origin **Cloudflare Pages Function** (`/api/compose` backed by **Workers AI** with deterministic bilingual fallback), WebGL2 **PromptBar** fluted-light composer, WebGL2 **RefineFrame** mipmap reveal shader, CIELAB/HSV color harmony pairing, Lock-and-Roll exploration, and one-click PNG/GIF kit export.
+- **Matching Pairs** — **3,691** coordinated duo avatar sets (`7,382` full-size + `7,382` thumbnail assets) across **3** sources, with **95,015** WD14 v3 AI tag predictions.
+- **Banners** — **2,392** standalone profile banners (**951** anime, **925** art, **516** real/IRL, including **37** animated GIFs) plus banners surfaced from Ready Profiles, with **32,270** WD14 v3 AI tag predictions.
+- **Wallpapers** — **10,286** high-resolution mobile/portrait wallpapers across **2** sources, with **94,324** WD14 v3 AI tag predictions.
 
-> Looking for deep technical architecture, exact JSON schemas, CI/validation invariants, or AI-session handoff notes? See **[CONTEXT.md](./CONTEXT.md)**.
+> Looking for deep technical architecture, exact JSON schemas, CI/validation invariants, R2 media layout, or AI-session handoff notes? See **[CONTEXT.md](./CONTEXT.md)**.
 
 ## Table of Contents
 
 - [Highlights](#highlights)
 - [Collection Overview](#collection-overview)
+- [Profile Builder Studio](#profile-builder-studio)
 - [Keyboard Shortcuts](#keyboard-shortcuts)
 - [Repository Layout](#repository-layout)
 - [Run Locally](#run-locally)
 - [Build & Validation](#build--validation)
-- [Deploy to Netlify](#deploy-to-netlify)
-- [Adding & Updating Ready Profiles](#adding--updating-ready-profiles)
+- [Cloudflare Pages & R2 Architecture](#cloudflare-pages--r2-architecture)
+- [Ingesting & Tagging Media](#ingesting--tagging-media)
   - [1. Prepare & Ingest Profile Media](#1-prepare--ingest-profile-media)
   - [2. Run Local WD14 v3 GPU / CPU AI Tagging](#2-run-local-wd14-v3-gpu--cpu-ai-tagging)
   - [3. Upgrading Comment-Gated Telegram Posts to Full Kits (Telethon)](#3-upgrading-comment-gated-telegram-posts-to-full-kits-telethon)
@@ -27,147 +32,220 @@ ScarletPic is a fast, buildless static web app with dark crimson glass styling t
 
 ## Highlights
 
-- **Interactive Live Discord Nitro Profile Card** — Inspect any Ready Profile in **Live Card**, **Mockup**, or **Side by Side** mode (desktop `>= 1020px`), with a **Partner 1 / Partner 2** switcher on paired couple kits.
-- **Live Nitro Theme Color Controls** — Copy Primary, Accent, or both `#RRGGBB` hex values in one click, or live-tweak the profile gradient directly on the card with native color pickers, **Swap**, and **Reset**.
-- **Discord-Ready Downloads** — Full Kits download as lossless **PNG** via client-side `<canvas>` WebP→PNG conversion (single asset or one-click PFP + Banner / Partner 1 & 2 kit), while animated assets download directly as **GIF** so Discord preserves animation.
-- **WD14 v3 GPU AI Tagging (`SmilingWolf/wd-swinv2-tagger-v3`)** — 100% AI tag coverage across both all **8,213** Explore images and all **1,439** Ready Profiles, generated locally via ONNX Runtime (Windows DirectML GPU or CPU) with zero cloud uploads.
-- **Multi-Facet Sidebar Filters & Search**:
-  - **Explore:** 12 Color buckets, Palette (`Multicolor`, `Limited palette`, `Monochrome`), searchable Tag picker, Order (`Discover`, `Newest first`, `Oldest first`, `Light to dark`, `Dark to light`, `Name`), density toggle (`Comfortable` / `Compact`), Surprise Me shuffle, and `48` / `96` / `192` per page.
-  - **Ready Profiles:** 12 Color buckets, searchable AI + style Tag picker, Kit Status (`Full Kit` / `Preview Only`), Channel (`Yudzuru`, `God Profile`, `Discord Profile`), Order (`Featured`, `Newest first`, `Random`, `Name`), and multi-word AND search across tags, `#hex` codes, characters, channels, and profile numbers.
-- **Saved Collection & Backups** — Save both **Images** and **Ready Profiles** locally in `localStorage` (`scarletpic-collection-v1`), browse them with the Saved tab switcher, add personal image tags, and export/import JSON backups (or custom AI tag files) from **Tags & tools**.
-- **Buildless, CSP-Hardened Static Frontend** — Native HTML5, CSS3, and ES Modules with zero npm runtime dependencies, strict Content Security Policy (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), self-hosted `Panchang` & `Pilcrow Rounded` fonts, Tabler SVG sprite, Lenis smooth scroll, low-power WebGL shader background, virtualized card grid, and a 4-concurrent viewport `IntersectionObserver` thumbnail loader.
+- **AI Profile Builder Studio (`?view=builder`)** — Describe a vibe in French or English (e.g., `sombre vampire anime rouge`, `clean irl monochrome girl`, `cute pastel pink cat animated`) or trigger `@Presets` and `/commands` inside the WebGL2 fluted-glass **PromptBar**. A private server-side **Cloudflare Pages Function** (`/api/compose`) translates prompts via **Workers AI** into structured style, color, mood tag, animation, and Nitro hex specs, pairing PFPs and Banners with perceptual CIELAB/HSV harmony scoring and animating reveals through the WebGL2 **RefineFrame** mipmap shader.
+- **Interactive Live Discord Nitro Profile Card** — Inspect any Ready Profile or Builder combo in **Live Card**, **Mockup**, or **Side by Side** mode (desktop `>= 1020px`), with a **Partner 1 / Partner 2** switcher on paired couple kits, one-click `#RRGGBB` hex copy, live color pickers, **Swap**, and **Reset**.
+- **Discord-Ready Downloads** — Static WebP assets download as lossless **PNG** via CORS-safe client-side `<canvas>` conversion (single asset or one-click full kit), while animated assets download directly as **GIF** so Discord preserves animation.
+- **100% WD14 v3 GPU AI Tag Coverage (`SmilingWolf/wd-swinv2-tagger-v3`)** — All **84,902 / 84,902** assets across all 5 categories are tagged locally via ONNX Runtime DirectML GPU (**1,314,236** predictions, **6,293** distinct tags, **800** distinct character tags), stored in Cloudflare Pages-safe sharded JSON files (`<= 9.11 MiB` per AI shard, max data file `21.30 MiB`).
+- **Cloudflare R2 + Cloudflare Pages Delivery** — All **183,471** media objects (**8.253 GB** / **7.686 GiB**, comfortably inside R2's 10 GB Free Tier) are served globally with immutable caching and CORS from `https://media.lucidity.lat`, keeping Git lean and deployments fast.
+- **Saved Collection & Backups (`v2`)** — Save **PFPs**, **Ready Profiles**, **Matching Pairs**, **Banners**, **Wallpapers**, and custom **Builder Combos** locally in `localStorage` (`scarletpic-collection-v2`, auto-migrated from `v1`), add personal tags, and export/import JSON backups from **Tags & tools**.
+- **Buildless, CSP-Hardened Static Frontend** — Native HTML5, CSS3, and ES Modules with zero npm runtime dependencies, strict Content Security Policy (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, R2 origin allowlisted on `img-src`/`connect-src`), self-hosted `Panchang` & `Pilcrow Rounded` fonts, Tabler SVG sprite, Lenis smooth scroll, low-power WebGL shader background, virtualized card grid, and a 4-concurrent viewport `IntersectionObserver` thumbnail loader.
 
 ## Collection Overview
 
-### Explore Gallery
+### Grand Totals (All 5 Categories)
+
+| Category | Assets | AI-Tagged | WD14 v3 Predictions | Distinct Tags | Characters | Data File(s) |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| **PFPs** | **65,570** | 65,570 (100%) | 1,016,141 | 5,699 | 651 | `catalogue.json` (`21.30 MiB`) + **7** AI shards |
+| **Ready Profiles** | **2,963** | 2,963 (100%) | 76,486 | 3,088 | 191 | `profiles.json` (`2.23 MiB`) + `profiles-ai-tags.json` (`4.14 MiB`) |
+| **Matching Pairs** | **3,691** | 3,691 (100%) | 95,015 | 3,360 | 362 | `matching.json` (`2.33 MiB`) + `matching-ai-tags.json` (`5.19 MiB`) |
+| **Banners** | **2,392** | 2,392 (100%) | 32,270 | 2,176 | 169 | `banners.json` (`1.23 MiB`) + `banners-ai-tags.json` (`1.81 MiB`) |
+| **Wallpapers** | **10,286** | 10,286 (100%) | 94,324 | 2,026 | 53 | `wallpapers.json` (`4.11 MiB`) + `wallpapers-ai-tags.json` (`5.18 MiB`) |
+| **Total** | **84,902** | **84,902 (100%)** | **1,314,236** | **6,293** | **800** | **17 JSON files (`103.50 MiB` total, max `21.30 MiB`)** |
+
+### PFPs Gallery (`?view=all` / default)
 
 | Metric | Value |
 | --- | --- |
-| Total images | **8,213** WebP images (`media/images/` + `media/thumbs/`) |
-| Color groups / Palettes | **12** color buckets · **3** palettes (`5,386` limited, `1,605` monochrome, `1,222` multicolor) |
-| Default pagination | **86** pages at `96` images/page (also supports `48` and `192`) |
-| WD14 v3 AI predictions | **105,299** tags across **8,213 / 8,213** images (**2,693** distinct tags) |
+| Total PFPs | **65,570** (`65,564` WebP + `6` animated GIF) across **6,039** grouped posts (`8,213` original archive + `31,192` Your Profile + `26,165` Anilaev) |
+| Color groups / Palettes | **12** color buckets · **3** palettes (`42,448` limited, `13,011` monochrome, `10,111` multicolor) |
+| Default pagination | **684** pages at `96` images/page (also supports `48` and `192`) |
+| Sharded WD14 v3 AI tags | **7** shards (`ai-tags.json`, `ai-tags-yp-1..3.json`, `ai-tags-anilaev-1..3.json`; every shard `<= 9.11 MiB`) |
 
-### Ready Profiles
+### Ready Profiles (`?view=profiles`)
 
-| Source Channel | Display Label | Total | Full Kits | Paired Kits (`pfp2`) | Animated GIF Kits | Preview / Partial |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Source | Display Label | Total | Full Kits | Paired Kits (`pfp2`/`banner2`) | Animated GIF Kits | Partial / Preview |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
 | [`t.me/yudzuruhub`](https://t.me/yudzuruhub) | Yudzuru | 277 | 275 | 13 | 0 | 2 preview-only |
-| [`t.me/ketaksetamin`](https://t.me/ketaksetamin) | God Profile | 896 | 892 | 206 | 213 | 1 preview-only + 3 partial |
+| [`t.me/ketaksetamin`](https://t.me/ketaksetamin) | God Profile | 896 | 892 | 206 | 213 | 3 partial + 1 preview-only |
 | [`t.me/dscrdprfl`](https://t.me/dscrdprfl) | Discord Profile | 266 | 266 | 86 | 225 | 0 |
-| **Total** | **3 channels** | **1,439** | **1,433** | **305** | **438** | **3 preview-only + 3 partial** |
+| [`t.me/disocordprofile`](https://t.me/disocordprofile) | Discord Profile + | 205 | 197 | 21 | 3 | 8 preview-only |
+| [`t.me/reicawi`](https://t.me/reicawi) | Reica | 290 | 286 | 4 | 29 | 4 partial |
+| [`t.me/delhope_discord`](https://t.me/delhope_discord) | DelHope | 213 | 213 | 28 | 158 | 0 |
+| Community Archive | Your Profile | 816 | 816 | 5 | 8 | 0 |
+| **Total** | **7 sources** | **2,963** | **2,945 (99.4%)** | **363** | **636** | **7 partial + 11 preview-only** |
 
-- **AI coverage:** **1,439 / 1,439** Ready Profiles tagged (**40,801** predictions, **2,348** distinct tags, **88** distinct character tags).
-- **Style flags:** **440** animated-tagged profiles (**438** live downloadable animated `.gif` Full Kits) and **316** matching-tagged profiles (**305** paired multi-asset kits).
+### Matching Pairs (`?view=matching`), Banners (`?view=banners`) & Wallpapers (`?view=wallpapers`)
+
+- **Matching Pairs (`3,691` duos):** `1,416` from [`t.me/avatarka_oboi7`](https://t.me/avatarka_oboi7) (*Avatarka Pairs*), `480` from [`t.me/anilaev`](https://t.me/anilaev) (*Anilaev Pairs*), and `1,795` from *Your Profile*. Each entry carries paired thumbnails and full-size avatars for instant side-by-side preview and dual PNG export.
+- **Banners (`2,392` standalone + extracted profile banners):** `951` anime, `925` art, and `516` real/IRL banners (`37` animated GIFs) with dominant `#RRGGBB` and Nitro pair extraction.
+- **Wallpapers (`10,286` vertical wallpapers):** `10,027` from [`t.me/iwals`](https://t.me/iwals) (*iWals*) and `259` from *Your Profile*, filterable by color, palette, brightness sort, source, and AI tags.
+
+## Profile Builder Studio
+
+Open **`?view=builder`** to compose harmonious Discord Nitro setups across the full 65k+ PFP and 5k+ combined Banner pools:
+
+- **WebGL2 `PromptBar` (`public/assets/prompt_bar.js`)** — Fluted optical-glass light shader (`#version 300 es`), 5 harmony effort levels (`Wild`, `Loose`, `Balanced`, `Tight`, `Max`), style selector (`Any`, `Anime`, `Real / IRL`, `Art / Misc`, `Animated GIF`), `@Preset` quick chips, `/slash` commands (`/anime`, `/irl`, `/dark`, `/pastel`, `/animated`, `/neon`, `/monochrome`, `/random`), and morphing send/stop SVG glyph.
+- **WebGL2 `RefineFrame` (`public/assets/refine_frame.js`)** — Diagonal ink/cloud/starlight reveal shader with progressive `textureLod` mipmap sharpening (`LINEAR_MIPMAP_LINEAR`), CORS-safe R2 texture upload (`crossOrigin = 'anonymous'`), and automatic CSS fallback.
+- **Private Workers AI Endpoint (`functions/api/compose.js`)** — Same-origin `POST /api/compose` powered by Cloudflare Workers AI (`env.AI` binding) with strict JSON schema sanitization, 4.5s timeout guard, automatic deterministic bilingual FR/EN fallback, and zero client-exposed provider secrets or internals.
+- **Wildcard Lock-and-Roll & Undo/Redo (`public/assets/builder_ui.js`)** — Lock PFP, Banner, or Nitro colors independently, roll harmonized candidates scored via sRGB→CIELAB ΔE + AI tag overlap, browse 30-step undo/redo history, save custom combos, and export Discord-ready PNG/GIF kits in one click.
 
 ## Keyboard Shortcuts
 
-| Key | Action |
-| --- | --- |
-| `/` | Focus the search bar (when no modal is open) |
-| `Left` / `Right` | Previous / next image or Ready Profile inside the viewer modal |
-| `S` | Save or unsave the currently open image or Ready Profile |
-| `Escape` | Close an open filter dropdown or modal dialog |
+| Key | Context | Action |
+| --- | --- | --- |
+| `/` | Gallery views | Focus the search bar (when no modal is open) |
+| `/` or `Ctrl/Cmd + K` | Profile Builder Studio | Focus the AI PromptBar |
+| `R` or `Space` | Profile Builder Studio | Roll a new harmonized combo (respecting locks) |
+| `Ctrl/Cmd + Z` / `Shift + Z` | Profile Builder Studio | Undo / redo combo history |
+| `Left` / `Right` | Any viewer modal | Previous / next item in the active collection |
+| `S` | Any viewer modal | Save or unsave the currently open item |
+| `Escape` | Anywhere | Close an open filter dropdown or modal dialog |
 
 ## Repository Layout
 
 ```text
 .
-├── CONTEXT.md                        Deep technical & AI-session handoff guide
+├── CONTEXT.md                        Deep technical, R2, Builder & AI handoff guide
 ├── README.md                         Project overview & contributor guide
-├── netlify.toml                      Netlify build config, CSP, and cache headers
-├── package.json                      Build & check scripts (zero npm dependencies)
-├── site.config.json                  Optional fallback production origin
+├── wrangler.jsonc                    Cloudflare Pages config + Workers AI binding ("AI")
+├── netlify.toml                      Mirrored security/CSP & cache header config
+├── package.json                      Build & validation scripts (zero npm dependencies)
+├── site.config.json                  Production siteUrl (lucidity.lat) & mediaBase (media.lucidity.lat)
 ├── verification.json                 Recorded verification metadata
 ├── licenses/                         Third-party font & library notices
-├── public/                           Static publish directory
-│   ├── index.html                    App shell, image viewer & Ready Profile viewer
+├── functions/
+│   └── api/
+│       └── compose.js                Cloudflare Pages Function: POST /api/compose (Workers AI)
+├── public/                           Static publish directory (deployed to Cloudflare Pages)
+│   ├── index.html                    App shell, Profile Builder Studio & all 5 collection viewers
 │   ├── 404.html                      Custom missing-page view
-│   ├── _headers                      Netlify folder-deploy CSP & cache headers
+│   ├── _headers                      Cloudflare Pages CSP & Cache-Control headers
 │   ├── robots.txt                    Generated crawler rules & sitemap link
 │   ├── rules.txt                     Advisory usage & polite-crawling notice
-│   ├── sitemap.xml                   Generated paginated image sitemap
+│   ├── sitemap.xml                   Generated paginated image sitemap (pointing to R2 media)
 │   ├── assets/
-│   │   ├── app.js                    Core state, routing, virtual grid & loaders
-│   │   ├── gallery_logic.js          Pure filter, hash, tag & pagination helpers
-│   │   ├── profiles_ui.js            Ready Profiles logic, card/modal UI & PNG/GIF export
+│   │   ├── app.js                    Core state, lazy category loader, sharded AI merge & virtual grid
+│   │   ├── gallery_logic.js          Pure filter, hash, mediaUrl(), style & pagination helpers
+│   │   ├── profiles_ui.js            Ready Profiles UI, live Nitro card & PNG/GIF export
+│   │   ├── collections_ui.js         Matching Pairs, Banners & Wallpapers cards, filters & viewers
+│   │   ├── builder_ui.js             Profile Builder Studio, CIELAB harmony scorer & lock-and-roll
+│   │   ├── prompt_bar.js             WebGL2 fluted-glass PromptBar composer & slash/@preset menu
+│   │   ├── refine_frame.js           WebGL2 mipmap diagonal reveal shader for Builder cards
 │   │   ├── style.css                 Dark crimson glass theme & responsive styles
 │   │   ├── icons.svg                 Self-hosted Tabler SVG icon sprite
 │   │   ├── favicon.svg               Site icon
 │   │   ├── fonts/                    Self-hosted Panchang & Pilcrow Rounded WOFF2
 │   │   └── vendor/lenis.min.js       Smooth wheel scrolling
-│   ├── data/
-│   │   ├── catalogue.json            8,213 Explore images & color/palette metadata
-│   │   ├── ai-tags.json              WD14 v3 AI tags for Explore images
-│   │   ├── profiles.json             1,439 Ready Profiles & Nitro color metadata
-│   │   └── profiles-ai-tags.json     WD14 v3 AI tags for Ready Profiles
-│   └── media/
-│       ├── thumbs/                   8,213 square 320px Explore thumbnails (.webp)
-│       ├── images/                   8,213 full Explore viewer images (.webp)
-│       └── profiles/                 6,073 Ready Profiles assets (5,200 .webp + 873 .gif)
+│   └── data/
+│       ├── manifest.json             Category index, counts, mediaBase & AI shard paths
+│       ├── catalogue.json            65,570 PFPs & color/palette/post metadata (21.30 MiB)
+│       ├── ai-tags.json              WD14 v3 AI tags — original 8,213 PFPs (5.80 MiB)
+│       ├── ai-tags-yp-1..3.json      WD14 v3 AI tags — 31,192 Your Profile PFPs (3 shards)
+│       ├── ai-tags-anilaev-1..3.json WD14 v3 AI tags — 26,165 Anilaev PFPs (3 shards)
+│       ├── profiles.json             2,963 Ready Profiles & Nitro color metadata
+│       ├── profiles-ai-tags.json     WD14 v3 AI tags for Ready Profiles
+│       ├── matching.json             3,691 Matching Pairs metadata
+│       ├── matching-ai-tags.json     WD14 v3 AI tags for Matching Pairs
+│       ├── banners.json              2,392 Standalone Banners metadata
+│       ├── banners-ai-tags.json      WD14 v3 AI tags for Banners
+│       ├── wallpapers.json           10,286 Wallpapers metadata
+│       └── wallpapers-ai-tags.json   WD14 v3 AI tags for Wallpapers
 └── tools/
-    ├── build-site.mjs                Canonical tags, robots.txt & sitemap.xml generator
-    ├── check-site.mjs                Dependency-free integrity & unit validation suite
-    ├── ingest_profiles.py            3-channel Ready Profiles optimizer & JSON builder
-    ├── tag_ai.py                     Resumable local WD14 v3 tagger for Explore images
+    ├── build-site.mjs                Manifest sync, canonical/preconnect tags, robots.txt & sitemap.xml
+    ├── check-site.mjs                Dependency-free integrity, CSP, Builder & shard validation suite
+    ├── ingest_profiles.py            Multi-channel Ready Profiles optimizer & JSON builder
+    ├── tag_ai.py                     Resumable local WD14 v3 tagger for legacy PFPs
+    ├── tag_collection_ai.py          Sharded WD14 v3 GPU tagger for PFPs, Matching, Banners & Wallpapers
     ├── tag_profiles_ai.py            Resumable local WD14 v3 tagger for Ready Profiles
     ├── requirements-ai.txt           CPU ONNX Runtime Python dependencies
     └── requirements-ai-directml.txt  Windows DirectML GPU Python dependencies
 ```
 
+> **Note:** `public/media/` is gitignored and hosted exclusively on **Cloudflare R2** (`https://media.lucidity.lat`), keeping the Git repository lean.
+
 ## Run Locally
 
-No npm packages need to be installed. Serve `public/` over any local HTTP server (opening `public/index.html` directly via `file://` will fail due to ES modules and `fetch()`):
+No npm packages need to be installed. Because media is hosted on Cloudflare R2 (`https://media.lucidity.lat`), pass `?media=remote` on `localhost` (or place a local copy under `public/media/`).
 
 ```sh
 python -m http.server 8000 --directory public
 ```
 
+Or run with **Wrangler** to test both static assets and the live `/api/compose` Cloudflare Pages Function locally:
+
+```sh
+npx wrangler pages dev public
+```
+
 Then open:
-- Explore gallery: `http://localhost:8000`
-- Ready Profiles: `http://localhost:8000/?view=profiles`
-- Saved collection: `http://localhost:8000/?view=saved`
+- PFPs gallery: `http://localhost:8000/?media=remote`
+- Profile Builder Studio: `http://localhost:8000/?view=builder&media=remote`
+- Ready Profiles: `http://localhost:8000/?view=profiles&media=remote`
+- Matching Pairs: `http://localhost:8000/?view=matching&media=remote`
+- Banners: `http://localhost:8000/?view=banners&media=remote`
+- Wallpapers: `http://localhost:8000/?view=wallpapers&media=remote`
+- Saved collection: `http://localhost:8000/?view=saved&media=remote`
 
 ## Build & Validation
 
-Requires **Node.js 20+** (tested on Node 24):
+Requires **Node.js 20+** (verified on Node 24):
 
 ```sh
-# Generate robots.txt, sitemap.xml, and canonical metadata
+# Generate manifest.json, robots.txt, sitemap.xml, canonical & R2 preconnect tags
 npm run build
 
-# Run full dependency-free validation suite
+# Run full dependency-free validation suite (auto-skips missing local media when mediaBase is configured)
 npm run check
 
-# Enforce 100% AI tag coverage on all Explore images (recommended before commits)
-node tools/check-site.mjs --require-complete-ai
+# Explicitly validate remote-media mode and enforce 100% AI tag coverage across all 65,570 PFPs
+node tools/check-site.mjs --remote-media --require-complete-ai
 ```
 
-To build with an explicit origin locally:
+To build with explicit origin and media CDN overrides:
 
 ```sh
-node tools/build-site.mjs --site-url https://lucidity.lat
+CF_PAGES_URL=https://lucidity.lat MEDIA_BASE=https://media.lucidity.lat node tools/build-site.mjs
 ```
 
-## Deploy to Netlify
+## Cloudflare Pages & R2 Architecture
 
-The repository is configured for zero-dependency Netlify auto-deploys via `netlify.toml`:
+ScarletPic deploys to **Cloudflare Pages** (`wrangler.jsonc`, project `scarletpic`, custom domain `https://lucidity.lat`) while serving all binary media from a dedicated **Cloudflare R2 Standard** bucket (`scarletpic-media` → `https://media.lucidity.lat`):
 
-| Setting | Value |
+| Layer | Configuration |
 | --- | --- |
-| Build command | `node tools/build-site.mjs` |
-| Publish directory | `public` |
-| Asset processing | `skip_processing = true` |
+| **Pages Project** | `scarletpic` (`https://scarletpic.pages.dev` → `https://lucidity.lat`) |
+| **Build command** | `node tools/build-site.mjs` |
+| **Publish directory** | `public` (every file strictly `< 24 MiB`, under Cloudflare Pages' `25 MiB` cap) |
+| **Pages Function** | `functions/api/compose.js` (`POST /api/compose`) with `[ai] binding = "AI"` in `wrangler.jsonc` |
+| **R2 Media Bucket** | `scarletpic-media` → `https://media.lucidity.lat` (**183,471** objects · **8.253 GB** / **7.686 GiB**, `1.747 GB` inside R2's 10 GB Free Tier) |
+| **R2 Headers & CORS** | `Cache-Control: public, max-age=31536000, immutable`, `Access-Control-Allow-Origin` for `https://lucidity.lat` & `https://scarletpic.pages.dev` |
 
-`tools/build-site.mjs` populates `robots.txt`, `sitemap.xml` (all 86 paginated image pages), and `<link rel="canonical">` / `og:url` using `SITE_URL`, Netlify's `URL`, or `site.config.json`. Both `netlify.toml` and `public/_headers` carry identical security headers and `Cache-Control` policies.
+### R2 Bucket Breakdown (`scarletpic-media`)
 
-## Adding & Updating Ready Profiles
+| Prefix | Objects | Storage Size |
+| --- | ---: | ---: |
+| `media/images/` | 65,570 | 3,293.76 MiB |
+| `media/thumbs/` | 65,570 | 705.80 MiB |
+| `media/wallpapers/` | 20,572 | 2,753.49 MiB |
+| `media/matching/` | 14,764 | 435.98 MiB |
+| `media/profiles/` | 12,211 | 599.51 MiB |
+| `media/banners/` | 4,784 | 82.26 MiB |
+| **Total** | **183,471** | **7,870.80 MiB (7.686 GiB / 8.253 GB)** |
+
+Deploy directly with Wrangler:
+
+```sh
+npx wrangler pages deploy public --project-name scarletpic --branch main
+```
+
+## Ingesting & Tagging Media
 
 ### 1. Prepare & Ingest Profile Media
 
-`tools/ingest_profiles.py` reads scraped channel index files (`yudzuruhub/index.json`, `ketaksetamin/index.json`, and root `index.json` for `dscrdprfl`) from a dump folder, normalizes tags (including Russian→English translation), classifies ScarletPic color buckets & palettes, extracts harmonious Nitro gradient hex pairs when captions omit them, optimizes media into `public/media/profiles/<channel>/`, and writes `public/data/profiles.json`.
+`tools/ingest_profiles.py` reads scraped channel index files from a dump folder, normalizes tags (including Russian→English translation), classifies ScarletPic color buckets & palettes, extracts harmonious Nitro gradient hex pairs when captions omit them, optimizes media into `media/profiles/<channel>/`, and updates `public/data/profiles.json`.
 
-Requires Python 3.10+, `Pillow`, `numpy`, and `ffmpeg` on `PATH` (for video preview frame extraction and animated GIF conversion):
+Requires Python 3.10+, `Pillow`, `numpy`, and `ffmpeg` on `PATH`:
 
 ```sh
 python tools/ingest_profiles.py \
@@ -178,16 +256,9 @@ python tools/ingest_profiles.py \
   --workers 8
 ```
 
-Key flags:
-- `--dump-root <path>` — Directory containing scraped Telegram channel folders and `index.json` files.
-- `--sources <csv>` — Comma-separated subset of `yudzuruhub,ketaksetamin,dscrdprfl`.
-- `--max-mb <float>` — Total size ceiling (in MiB) for `public/media/profiles/` (default `500.0`).
-- `--reuse-existing` — Preserve already-encoded WebP/GIF files on disk (pruning orphans at the end) to avoid unnecessary Git blob churn.
-- `--no-clean` — Keep existing files in `public/media/profiles/` instead of wiping before ingest.
-
 ### 2. Run Local WD14 v3 GPU / CPU AI Tagging
 
-Both `tools/tag_ai.py` (Explore images) and `tools/tag_profiles_ai.py` (Ready Profiles) run local ONNX inference using [`SmilingWolf/wd-swinv2-tagger-v3`](https://huggingface.co/SmilingWolf/wd-swinv2-tagger-v3), caching model weights in `.models/` (gitignored) and checkpointing every 32 items so runs can be interrupted and resumed cleanly.
+`tools/tag_collection_ai.py` (PFPs with automatic sharding, Matching, Banners, Wallpapers) and `tools/tag_profiles_ai.py` (Ready Profiles) run local ONNX inference using [`SmilingWolf/wd-swinv2-tagger-v3`](https://huggingface.co/SmilingWolf/wd-swinv2-tagger-v3), caching model weights in `.models/` (gitignored) and checkpointing atomically so runs can resume cleanly.
 
 **Important:** Never install `onnxruntime` and `onnxruntime-directml` in the same virtual environment — they share the `onnxruntime` Python package namespace.
 
@@ -197,11 +268,12 @@ Both `tools/tag_ai.py` (Explore images) and `tools/tag_profiles_ai.py` (Ready Pr
 python -m venv <dml-venv>
 <dml-venv>\Scripts\python.exe -m pip install -r tools/requirements-ai-directml.txt
 
-# Incrementally tag new Ready Profiles (uses cached .models/ if --offline is passed)
-<dml-venv>\Scripts\python.exe tools/tag_profiles_ai.py --provider auto --batch 4
+# Tag Ready Profiles incrementally (point --media-root to local staging if public/media is offloaded)
+<dml-venv>\Scripts\python.exe tools/tag_profiles_ai.py --offline --provider auto --batch 4
 
-# Or tag newly added Explore images
-<dml-venv>\Scripts\python.exe tools/tag_ai.py --provider auto --batch 4
+# Tag collections or sharded PFP batches (keeps every shard well below 25 MiB)
+<dml-venv>\Scripts\python.exe tools/tag_collection_ai.py --collection matching --media-root <media-root> --offline --provider auto --batch 4
+<dml-venv>\Scripts\python.exe tools/tag_collection_ai.py --collection pfps --media-root <media-root> --shard-prefix ai-tags-batch --max-items-per-shard 10000 --offline --provider auto --batch 4
 ```
 
 #### CPU Fallback (Linux / macOS / Windows)
@@ -211,42 +283,32 @@ python -m venv <cpu-venv>
 <cpu-venv>/bin/python -m pip install -r tools/requirements-ai.txt
 
 <cpu-venv>/bin/python tools/tag_profiles_ai.py --provider cpu --batch 4
-<cpu-venv>/bin/python tools/tag_ai.py --provider cpu --batch 4
+<cpu-venv>/bin/python tools/tag_collection_ai.py --collection wallpapers --media-root <media-root> --provider cpu --batch 4
 ```
 
-Useful flags on `tools/tag_profiles_ai.py`:
-- `--offline` — Use already-cached `.models/` files without contacting Hugging Face.
-- `--limit <N>` — Test on the first `N` untagged profiles.
-- `--force` — Rebuild `public/data/profiles-ai-tags.json` from scratch (otherwise only newly added profile IDs are inferred and stale IDs are pruned automatically).
-- `--threshold 0.35 --character-threshold 0.85` — Default general & character score thresholds (rating category `9` is always excluded).
-
-After ingesting and tagging, always verify before committing:
+After ingesting, tagging, and syncing new media objects to R2, always verify before committing:
 
 ```sh
 npm run build
-node tools/check-site.mjs --require-complete-ai
+node tools/check-site.mjs --remote-media --require-complete-ai
 ```
 
 ### 3. Upgrading Comment-Gated Telegram Posts to Full Kits (Telethon)
 
-Public Telegram web previews expose full PFP + Banner albums for `t.me/yudzuruhub` (275/277 posts) and early `t.me/ketaksetamin` (`#1..#176`, 170 Full Kits), but Telegram's public web widget never exposes CDN download URLs for **Document attachments** inside post discussion threads (`t.me/dscrdprfl`, `t.me/ketaksetamin` `#177..#810`, `t.me/yudzuruhub` `#246`/`#247`) or web-hidden recent posts (`t.me/ketaksetamin` `#811+`).
-
-To upgrade those preview-only posts to Full Kits locally:
+Public Telegram web previews expose full PFP + Banner albums for early posts, while Telegram's web widget omits CDN download URLs for **Document attachments** in linked discussion threads. To upgrade preview-only posts locally:
 
 1. Obtain personal Telegram API credentials (`<your-api-id>` and `<your-api-hash>`) from [my.telegram.org](https://my.telegram.org) — **never commit credentials or `.session` files to Git**.
-2. Authenticate a local Telethon downloader in your scratch/dump workspace to fetch the linked discussion-group document replies (`pfp`, `banner`, and optional `pfp2`/`banner2`) and update the channel's `index.json` (`asset_paths` / `assets`).
-3. Re-run `tools/ingest_profiles.py --dump-root <dump-root>` to encode the newly downloaded Full Kits into `public/media/profiles/` and regenerate `public/data/profiles.json`.
-4. Run `tools/tag_profiles_ai.py --force --offline --provider auto --batch 4` (or delete the upgraded profile IDs from `profiles-ai-tags.json` so they re-tag against the actual PFP + Banner instead of the preview card).
-5. Run `npm run build` and `node tools/check-site.mjs --require-complete-ai`.
+2. Authenticate a local Telethon downloader in an external staging workspace to download linked discussion-group documents (`pfp`, `banner`, optional `pfp2`/`banner2`) and update the source `index.json`.
+3. Re-run `tools/ingest_profiles.py`, sync encoded WebP/GIF files to Cloudflare R2 (`scarletpic-media`), and re-tag upgraded IDs with `tools/tag_profiles_ai.py`.
+4. Run `npm run build` and `node tools/check-site.mjs --remote-media --require-complete-ai`.
 
 ### 4. Media Budget & WebP / GIF Optimization
 
-All media is committed directly to Git (no Git LFS). `tools/ingest_profiles.py` enforces compact Discord-ready encoding automatically while supporting `--reuse-existing` so unchanged assets do not duplicate Git blobs:
+Media binaries are stored in **Cloudflare R2** (`scarletpic-media`) and kept out of Git (`public/media/` is gitignored) to stay cleanly under R2's 10 GB Free Tier while keeping clone/deploy sizes minimal:
 
 - **Dimensions:** `thumb` `320×320` center-crop WebP · `preview` max `640px` WebP · `pfp`/`pfp2` max `512px` WebP (or `240px` GIF `<= 280 KB`) · `banner`/`banner2` max `960px` WebP (or `420px` GIF `<= 380 KB`, `ffmpeg` Lanczos + `palettegen=stats_mode=diff` + `bayer_scale=5:diff_mode=rectangle` + `-gifflags +transdiff`).
 - **Quality tiers:** Defaults to WebP `q72/78/82/82` (`thumb`/`preview`/`pfp`/`banner`) and automatically tightens to `q68/74/80/80` when projected media exceeds 92% of `--max-mb`.
-- **Priority:** Full Kits are encoded first (newest first), followed by any remaining preview-only entries interleaved across channels until `--max-mb` is reached.
 
 ## Privacy & Rights
 
-ScarletPic has no user accounts, analytics, remote fonts, image uploads, or external AI API requests. Favorites, saved Ready Profiles, and personal tags remain in your browser until exported. Artwork rights remain with their respective creators; third-party font and library licenses are kept in [`licenses/`](./licenses/).
+ScarletPic has no user accounts, analytics, remote fonts, or image uploads. Favorites, saved collections, Builder combos, and personal tags remain in your browser (`localStorage`) until exported. Profile Builder prompts sent to `/api/compose` are processed transiently on Cloudflare's edge (`Cache-Control: no-store`) to return structured filter tags and are not stored. Artwork rights remain with their respective creators; third-party font and library licenses are kept in [`licenses/`](./licenses/).

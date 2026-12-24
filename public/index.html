@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#060608">
-  <meta name="description" content="The ScarletPic image archive. Browse 8,213 images by color, palette and tags. Save favorites and find your next frame.">
+  <meta name="description" content="The ScarletPic visual archive and Profile Builder Studio. Compose Discord Nitro profiles with AI, or browse PFPs, Ready Profiles, Matching duos, Banners, and Wallpapers.">
   <meta name="robots" content="index,follow">
   <meta property="og:title" content="ScarletPic | Image archive">
   <meta property="og:type" content="website">
-  <meta property="og:description" content="Explore 8,213 images by color, palette and tags.">
+  <meta property="og:description" content="Compose Discord Nitro profiles in Profile Builder Studio or explore PFPs, Ready Profiles, Matching pairs, Banners, and Wallpapers.">
   <title>ScarletPic | Image archive</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/panchang-600.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,6 +16,10 @@
   <link rel="stylesheet" href="assets/style.css">
   <script defer src="assets/vendor/lenis.min.js"></script>
   <script type="module" src="assets/app.js"></script>
+  <link rel="canonical" href="https://lucidity.lat/" data-site-base="https://lucidity.lat/">
+  <meta property="og:url" content="https://lucidity.lat/">
+  <meta name="scarletpic-media-base" content="https://media.lucidity.lat/">
+  <link rel="preconnect" href="https://media.lucidity.lat" crossorigin data-media-preconnect="true">
 </head>
 <body>
   <canvas id="waves" aria-hidden="true"></canvas>
@@ -30,11 +34,19 @@
       <a class="wordmark" href="./" aria-label="ScarletPic home">ScarletPic<span>.</span></a>
       <nav class="nav-track" aria-label="Collection">
         <span class="nav-glider" id="nav-glider" aria-hidden="true"></span>
-        <button data-view="all" class="nav-button active" aria-current="page">Explore</button>
-        <button data-view="profiles" class="nav-button"><span class="nav-desktop-prefix">Ready </span>Profiles <span id="nav-profiles-count" class="nav-count">0</span></button>
-        <button data-view="saved" class="nav-button">Saved <span id="nav-saved-count" class="nav-count">0</span></button>
+        <button data-view="all" class="nav-button active" aria-current="page">PFPs <span id="nav-pfps-count" class="nav-count">8.2k</span></button>
+        <button data-view="profiles" class="nav-button">Profiles <span id="nav-profiles-count" class="nav-count">2.1k</span></button>
+        <button data-view="builder" class="nav-button nav-button-builder"><svg class="icon nav-spark" aria-hidden="true"><use href="assets/icons.svg#sparkles"/></svg>Builder</button>
+        <button data-view="matching" class="nav-button">Matching <span id="nav-matching-count" class="nav-count">1.8k</span></button>
+        <button data-view="banners" class="nav-button">Banners <span id="nav-banners-count" class="nav-count" hidden>0</span></button>
+        <button data-view="wallpapers" class="nav-button">Wallpapers <span id="nav-wallpapers-count" class="nav-count" hidden>0</span></button>
       </nav>
       <div class="topbar-right">
+        <button id="nav-saved" data-view="saved" class="saved-pill" aria-label="Saved collection" title="Saved collection">
+          <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#heart"/></svg>
+          <span class="saved-pill-label">Saved</span>
+          <span id="nav-saved-count" class="saved-pill-count">0</span>
+        </button>
         <button class="icon-button" id="about-button" aria-label="Tags and tools" title="Tags and tools"><svg class="icon"><use href="assets/icons.svg#info-circle"/></svg></button>
       </div>
     </header>
@@ -45,7 +57,7 @@
       <div id="filter-controls" class="filter-controls"></div>
       <button class="reset-button" id="reset-filters"><svg class="icon"><use href="assets/icons.svg#refresh"/></svg> Reset filters</button>
       <div class="sidebar-bottom">
-        <div class="collection-size"><strong id="collection-count" title="8213 images">8.2k</strong><span id="collection-label">images to explore</span></div>
+        <div class="collection-size"><strong id="collection-count" title="8213 images">8.2k</strong><span id="collection-label">PFPs to explore</span></div>
         <div class="sidebar-rule"></div>
         <p>Pick a frame.<br>Keep the ones you love.</p>
         <span class="local-note"><svg class="icon"><use href="assets/icons.svg#device-floppy"/></svg> Favorites stay in this browser</span>
@@ -57,8 +69,12 @@
         <div><h1 id="workspace-title">Find your <span>frame.</span></h1><p id="workspace-subtitle">Browse by color, palette, or tags.</p></div>
         <div class="heading-actions">
           <div id="saved-switcher" class="saved-switcher" role="tablist" aria-label="Saved collection type" hidden>
-            <button id="saved-tab-images" data-saved-tab="images" class="saved-tab active" role="tab" aria-selected="true">Images <span id="saved-tab-images-count">0</span></button>
-            <button id="saved-tab-profiles" data-saved-tab="profiles" class="saved-tab" role="tab" aria-selected="false">Ready Profiles <span id="saved-tab-profiles-count">0</span></button>
+            <button id="saved-tab-pfps" data-saved-tab="pfps" class="saved-tab active" role="tab" aria-selected="true">PFPs <span id="saved-tab-pfps-count">0</span></button>
+            <button id="saved-tab-profiles" data-saved-tab="profiles" class="saved-tab" role="tab" aria-selected="false">Profiles <span id="saved-tab-profiles-count">0</span></button>
+            <button id="saved-tab-matching" data-saved-tab="matching" class="saved-tab" role="tab" aria-selected="false">Matching <span id="saved-tab-matching-count">0</span></button>
+            <button id="saved-tab-banners" data-saved-tab="banners" class="saved-tab" role="tab" aria-selected="false">Banners <span id="saved-tab-banners-count">0</span></button>
+            <button id="saved-tab-wallpapers" data-saved-tab="wallpapers" class="saved-tab" role="tab" aria-selected="false">Wallpapers <span id="saved-tab-wallpapers-count">0</span></button>
+            <button id="saved-tab-combos" data-saved-tab="combos" class="saved-tab" role="tab" aria-selected="false">Combos <span id="saved-tab-combos-count">0</span></button>
           </div>
           <button class="key shuffle-button" id="shuffle-button"><svg class="icon"><use href="assets/icons.svg#arrows-shuffle"/></svg> Surprise me</button>
         </div>
@@ -94,6 +110,158 @@
         </nav>
         <button id="page-size-trigger" class="filter-trigger page-size-trigger" aria-label="Images per page" aria-haspopup="listbox" aria-expanded="false"><span id="page-size-label">96 / page</span><svg class="icon"><use href="assets/icons.svg#chevron-down"/></svg></button>
       </footer>
+      <section id="builder-studio" class="builder-studio" aria-label="Profile Builder Studio" hidden>
+        <div class="builder-hero">
+          <div class="builder-hero-head">
+            <div class="builder-hero-title">
+              <span class="sidebar-label">Profile Builder Studio</span>
+              <h1>Compose your <span>Nitro profile.</span></h1>
+            </div>
+            <div class="builder-hero-meta">
+              <span id="builder-pool-stats" class="builder-pool-pill">Loading pools…</span>
+              <span class="builder-shortcut-hint"><kbd>R</kbd> / <kbd>Space</kbd> to roll</span>
+            </div>
+          </div>
+          <div id="builder-prompt-host" class="builder-prompt-host"></div>
+          <div id="builder-intent-chips" class="builder-intent-chips" hidden></div>
+        </div>
+        <div class="builder-grid">
+          <div class="builder-stage-col glass">
+            <div class="builder-stage-top">
+              <div id="builder-harmony-pill" class="builder-harmony-pill" data-tier="high">
+                <span class="builder-harmony-dot" aria-hidden="true"></span>
+                <strong id="builder-harmony-score">94% Match</strong>
+              </div>
+              <div id="builder-credits" class="builder-credits"></div>
+            </div>
+            <div class="builder-card-wrap">
+              <div id="builder-discord-card" class="discord-card-shell builder-discord-card">
+                <div class="discord-card-surface">
+                  <div id="builder-banner-box" class="discord-banner builder-banner-box">
+                    <img id="builder-banner-img" alt="" decoding="async">
+                  </div>
+                  <div class="discord-avatar-row">
+                    <div class="discord-avatar-ring">
+                      <div id="builder-pfp-box" class="builder-pfp-box">
+                        <img id="builder-pfp-img" alt="" decoding="async">
+                      </div>
+                      <span class="discord-status-dot" aria-hidden="true"></span>
+                    </div>
+                    <div id="builder-card-badges" class="discord-badges"></div>
+                  </div>
+                  <div class="discord-card-body">
+                    <div class="discord-identity">
+                      <strong id="builder-card-name">Scarlet Studio</strong>
+                      <span id="builder-card-handle">@scarletpic</span>
+                    </div>
+                    <div class="discord-inner-box">
+                      <span class="discord-section-label">About Me</span>
+                      <p id="builder-card-about">Custom PFP, banner &amp; Nitro theme composed live.</p>
+                      <span class="discord-section-label">Nitro Theme</span>
+                      <div id="builder-card-chips" class="discord-color-chips"></div>
+                    </div>
+                    <div class="discord-message-bar" aria-hidden="true"><span>Message @scarletpic...</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="builder-picks-panel">
+              <div class="builder-picks-row">
+                <span class="builder-picks-label">Top matching PFPs</span>
+                <div id="builder-alt-pfps" class="builder-picks-strip"></div>
+              </div>
+              <div class="builder-picks-row">
+                <span class="builder-picks-label">Top matching Banners</span>
+                <div id="builder-alt-banners" class="builder-picks-strip"></div>
+              </div>
+            </div>
+          </div>
+          <div class="builder-controls-col">
+            <section class="builder-panel glass" aria-label="Wildcard lock and roll">
+              <div class="builder-panel-head">
+                <h2>Lock &amp; Roll</h2>
+                <div class="builder-history-group">
+                  <button type="button" id="builder-undo" class="icon-button builder-hist-btn" aria-label="Previous combo" title="Undo combo" disabled><svg class="icon"><use href="assets/icons.svg#arrow-back-up"/></svg></button>
+                  <span id="builder-history-label" class="builder-history-label">0 / 0</span>
+                  <button type="button" id="builder-redo" class="icon-button builder-hist-btn" aria-label="Next combo" title="Redo combo" disabled><svg class="icon"><use href="assets/icons.svg#arrow-forward-up"/></svg></button>
+                </div>
+              </div>
+              <div class="builder-slot-row">
+                <div class="builder-slot-thumb builder-slot-thumb-pfp"><img id="builder-pfp-mini" alt="" decoding="async"></div>
+                <div class="builder-slot-info">
+                  <span class="builder-slot-kicker">Avatar (PFP)</span>
+                  <strong id="builder-pfp-name">—</strong>
+                </div>
+                <div class="builder-slot-btns">
+                  <button type="button" id="builder-lock-pfp" class="secondary-button builder-lock-btn" aria-pressed="false"><svg class="icon"><use href="assets/icons.svg#lock-open"/></svg><span>Lock PFP</span></button>
+                  <button type="button" id="builder-roll-pfp" class="secondary-button builder-roll-btn" title="Roll harmonizing PFPs"><svg class="icon"><use href="assets/icons.svg#arrows-shuffle"/></svg> Roll PFP</button>
+                </div>
+              </div>
+              <div class="builder-slot-row">
+                <div class="builder-slot-thumb builder-slot-thumb-banner"><img id="builder-banner-mini" alt="" decoding="async"></div>
+                <div class="builder-slot-info">
+                  <span class="builder-slot-kicker">Profile Banner</span>
+                  <strong id="builder-banner-name">—</strong>
+                </div>
+                <div class="builder-slot-btns">
+                  <button type="button" id="builder-lock-banner" class="secondary-button builder-lock-btn" aria-pressed="false"><svg class="icon"><use href="assets/icons.svg#lock-open"/></svg><span>Lock Banner</span></button>
+                  <button type="button" id="builder-roll-banner" class="secondary-button builder-roll-btn" title="Roll harmonizing banners"><svg class="icon"><use href="assets/icons.svg#arrows-shuffle"/></svg> Roll Banner</button>
+                </div>
+              </div>
+              <button type="button" id="builder-randomize" class="key builder-randomize-btn"><svg class="icon"><use href="assets/icons.svg#dice"/></svg> Randomize Combo</button>
+            </section>
+            <section class="builder-panel glass" aria-label="Color lock and Nitro gradient">
+              <div class="builder-panel-head">
+                <h2>Color Harmony &amp; Nitro</h2>
+                <div class="builder-color-head-actions">
+                  <button type="button" id="builder-clear-colors" class="builder-text-btn" hidden>Clear</button>
+                  <button type="button" id="builder-lock-colors" class="secondary-button builder-lock-btn builder-lock-sm" aria-pressed="false"><svg class="icon"><use href="assets/icons.svg#lock-open"/></svg><span>Lock Colors</span></button>
+                </div>
+              </div>
+              <div id="builder-color-swatches" class="builder-color-swatches" role="group" aria-label="Filter by color buckets"></div>
+              <div id="builder-gradient-bar" class="pv-gradient-bar builder-gradient-bar" aria-hidden="true"></div>
+              <div class="pv-color-rows">
+                <div class="pv-color-item">
+                  <label class="pv-swatch-picker" id="builder-primary-swatch" title="Primary Nitro color">
+                    <input id="builder-primary-picker" type="color" value="#1a0b0e" aria-label="Primary Nitro theme color">
+                  </label>
+                  <div class="pv-color-info">
+                    <span>Primary</span>
+                    <strong id="builder-primary-hex">#1A0B0E</strong>
+                  </div>
+                </div>
+                <div class="pv-color-item">
+                  <label class="pv-swatch-picker" id="builder-accent-swatch" title="Accent Nitro color">
+                    <input id="builder-accent-picker" type="color" value="#d92638" aria-label="Accent Nitro theme color">
+                  </label>
+                  <div class="pv-color-info">
+                    <span>Accent</span>
+                    <strong id="builder-accent-hex">#D92638</strong>
+                  </div>
+                </div>
+              </div>
+              <div class="pv-color-actions">
+                <button type="button" id="builder-auto-colors" class="secondary-button" title="Auto-extract harmonious colors"><svg class="icon"><use href="assets/icons.svg#sparkles"/></svg> Auto</button>
+                <button type="button" id="builder-swap-colors" class="secondary-button" title="Swap Primary and Accent"><svg class="icon"><use href="assets/icons.svg#arrows-shuffle"/></svg> Swap</button>
+                <button type="button" id="builder-copy-hexes" class="secondary-button" title="Copy both hex codes"><svg class="icon"><use href="assets/icons.svg#copy"/></svg> Copy Hexes</button>
+              </div>
+            </section>
+            <section class="builder-panel glass" aria-label="Discord exports">
+              <div class="builder-panel-head">
+                <h2>Discord Export</h2>
+                <button type="button" id="builder-save-combo" class="secondary-button builder-save-btn" aria-pressed="false"><svg class="icon"><use href="assets/icons.svg#heart"/></svg><span>Save Combo</span></button>
+              </div>
+              <div class="pv-downloads">
+                <button type="button" id="builder-download-kit" class="key pv-kit-btn"><svg class="icon"><use href="assets/icons.svg#download"/></svg> Download Kit (PFP + Banner)</button>
+                <div class="pv-dl-grid">
+                  <button type="button" id="builder-download-pfp" class="secondary-button"><svg class="icon"><use href="assets/icons.svg#download"/></svg> PFP <span class="dl-ext">PNG</span></button>
+                  <button type="button" id="builder-download-banner" class="secondary-button"><svg class="icon"><use href="assets/icons.svg#download"/></svg> Banner <span class="dl-ext">PNG</span></button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
   <dialog id="viewer" class="viewer-dialog" aria-labelledby="viewer-title">
@@ -108,7 +276,8 @@
       <div class="viewer-details">
         <div class="viewer-heading"><span class="sidebar-label">In focus</span><button class="icon-button" id="close-viewer" aria-label="Close image"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
         <h2 id="viewer-title"></h2><p class="viewer-dimensions" id="viewer-dimensions"></p>
-        <div class="viewer-actions"><button class="key" id="viewer-save"><svg class="icon"><use href="assets/icons.svg#heart"/></svg><span>Save</span></button><a class="secondary-button" id="viewer-download" download><svg class="icon"><use href="assets/icons.svg#download"/></svg> WebP</a></div>
+        <div class="viewer-actions"><button class="key" id="viewer-save"><svg class="icon"><use href="assets/icons.svg#heart"/></svg><span>Save</span></button><button type="button" class="secondary-button" id="viewer-download"><svg class="icon"><use href="assets/icons.svg#download"/></svg><span>WebP</span></button></div>
+        <button type="button" class="secondary-button viewer-builder-btn" id="viewer-open-builder"><svg class="icon"><use href="assets/icons.svg#wand"/></svg> Open in Builder (Locked PFP)</button>
         <section class="detail-section"><h3>Palette</h3><div id="viewer-palette" class="viewer-palette"></div><div class="average-color"><span id="viewer-average-swatch"></span><div><span>Average color</span><button id="copy-color" title="Copy hex color"></button></div></div></section>
         <section class="detail-section"><h3>Image tags</h3><div id="viewer-computed-tags" class="tag-list"></div></section>
         <section class="detail-section" id="ai-tag-section"><h3>AI tags <span id="ai-source-label"></span></h3><div id="viewer-ai-tags" class="tag-list"></div><p class="detail-note" id="ai-tag-note">No AI tags generated for this image.</p></section>
@@ -232,15 +401,208 @@
       </div>
     </div>
   </dialog>
+  <dialog id="matching-viewer" class="viewer-dialog matching-viewer-dialog" aria-labelledby="mv-title">
+    <div class="viewer-layout profile-viewer-layout">
+      <div class="viewer-stage matching-viewer-stage" id="mv-stage" data-shape="square">
+        <div class="pv-stage-bar">
+          <div id="mv-shape-track" class="pv-segmented" role="group" aria-label="Avatar crop preview">
+            <button type="button" data-mv-shape="square" class="active" aria-pressed="true">Square</button>
+            <button type="button" data-mv-shape="circle" aria-pressed="false">Discord Circle</button>
+          </div>
+        </div>
+        <div id="mv-pair-wrap" class="mv-pair-wrap">
+          <div class="viewer-skeleton skeleton" aria-hidden="true"></div>
+          <figure class="mv-slot">
+            <div class="mv-avatar-frame">
+              <img id="mv-img-1" alt="" decoding="async">
+              <span class="mv-status-dot" aria-hidden="true"></span>
+            </div>
+            <figcaption>Partner 1</figcaption>
+          </figure>
+          <span class="mv-link-heart" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#heart"/></svg></span>
+          <figure class="mv-slot">
+            <div class="mv-avatar-frame">
+              <img id="mv-img-2" alt="" decoding="async">
+              <span class="mv-status-dot" aria-hidden="true"></span>
+            </div>
+            <figcaption>Partner 2</figcaption>
+          </figure>
+        </div>
+        <div class="viewer-image-error" id="mv-error" hidden><p>The matching pair could not load.</p><button class="key" id="mv-retry">Retry</button></div>
+        <button class="viewer-arrow prev" id="mv-prev" aria-label="Previous matching pair"><svg class="icon"><use href="assets/icons.svg#chevron-left"/></svg></button>
+        <button class="viewer-arrow next" id="mv-next" aria-label="Next matching pair"><svg class="icon"><use href="assets/icons.svg#chevron-right"/></svg></button>
+      </div>
+      <div class="viewer-details profile-viewer-details">
+        <div class="viewer-heading"><span class="sidebar-label">Matching Duo</span><button class="icon-button" id="close-matching-viewer" aria-label="Close matching pair"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
+        <h2 id="mv-title"></h2>
+        <p class="viewer-dimensions" id="mv-meta"></p>
+        <div class="viewer-actions">
+          <button class="key" id="mv-save"><svg class="icon"><use href="assets/icons.svg#heart"/></svg><span>Save</span></button>
+          <a class="secondary-button" id="mv-telegram-link" target="_blank" rel="noopener noreferrer" hidden><svg class="icon"><use href="assets/icons.svg#external-link"/></svg> Telegram</a>
+        </div>
+        <section class="detail-section">
+          <h3>Pair downloads <span>Auto-converted to PNG</span></h3>
+          <div class="pv-downloads">
+            <button type="button" id="mv-download-both" class="key pv-kit-btn"><svg class="icon"><use href="assets/icons.svg#download"/></svg> Download Both (PNG)</button>
+            <div class="pv-dl-grid">
+              <button type="button" id="mv-download-1" class="secondary-button"><svg class="icon"><use href="assets/icons.svg#download"/></svg> Partner 1 <span class="dl-ext">PNG</span></button>
+              <button type="button" id="mv-download-2" class="secondary-button"><svg class="icon"><use href="assets/icons.svg#download"/></svg> Partner 2 <span class="dl-ext">PNG</span></button>
+            </div>
+          </div>
+        </section>
+        <section class="detail-section">
+          <h3>Color palette</h3>
+          <div id="mv-palette" class="viewer-palette"></div>
+        </section>
+        <section class="detail-section">
+          <h3>Tags</h3>
+          <div id="mv-tags" class="tag-list"></div>
+        </section>
+        <section class="detail-section">
+          <h3>AI tags <span id="mv-ai-source-label"></span></h3>
+          <div id="mv-ai-tags" class="tag-list"></div>
+          <p class="detail-note" id="mv-ai-note">No AI tags generated for this pair.</p>
+        </section>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="wallpaper-viewer" class="viewer-dialog wallpaper-viewer-dialog" aria-labelledby="wv-title">
+    <div class="viewer-layout profile-viewer-layout">
+      <div class="viewer-stage wallpaper-viewer-stage" id="wv-stage" data-lockscreen="false">
+        <div class="pv-stage-bar">
+          <button type="button" id="wv-lockscreen-toggle" class="lockscreen-toggle" aria-pressed="false">iPhone Lockscreen Preview</button>
+        </div>
+        <div id="wv-frame" class="wv-frame">
+          <div class="viewer-skeleton skeleton" aria-hidden="true"></div>
+          <img id="wv-image" alt="" decoding="async">
+          <div class="wv-lock-overlay" aria-hidden="true">
+            <div class="wv-lock-island"></div>
+            <div class="wv-lock-top">
+              <span id="wv-lock-date" class="wv-lock-date">Thursday, December 24</span>
+              <strong id="wv-lock-time" class="wv-lock-time">9:41</strong>
+            </div>
+            <div class="wv-lock-bottom">
+              <span class="wv-lock-pill wv-lock-torch"></span>
+              <span class="wv-lock-pill wv-lock-cam"></span>
+            </div>
+            <div class="wv-lock-home"></div>
+          </div>
+        </div>
+        <div class="viewer-image-error" id="wv-error" hidden><p>The wallpaper could not load.</p><button class="key" id="wv-retry">Retry</button></div>
+        <button class="viewer-arrow prev" id="wv-prev" aria-label="Previous wallpaper"><svg class="icon"><use href="assets/icons.svg#chevron-left"/></svg></button>
+        <button class="viewer-arrow next" id="wv-next" aria-label="Next wallpaper"><svg class="icon"><use href="assets/icons.svg#chevron-right"/></svg></button>
+      </div>
+      <div class="viewer-details profile-viewer-details">
+        <div class="viewer-heading"><span class="sidebar-label">Phone Wallpaper</span><button class="icon-button" id="close-wallpaper-viewer" aria-label="Close wallpaper"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
+        <h2 id="wv-title"></h2>
+        <p class="viewer-dimensions" id="wv-meta"></p>
+        <div class="viewer-actions">
+          <button class="key" id="wv-save"><svg class="icon"><use href="assets/icons.svg#heart"/></svg><span>Save</span></button>
+          <a class="secondary-button" id="wv-telegram-link" target="_blank" rel="noopener noreferrer" hidden><svg class="icon"><use href="assets/icons.svg#external-link"/></svg> Telegram</a>
+        </div>
+        <section class="detail-section">
+          <h3>Download wallpaper</h3>
+          <div class="pv-downloads">
+            <button type="button" id="wv-download-png" class="key pv-kit-btn"><svg class="icon"><use href="assets/icons.svg#download"/></svg> Download Wallpaper (PNG)</button>
+            <button type="button" id="wv-download-webp" class="secondary-button pv-kit-btn"><svg class="icon"><use href="assets/icons.svg#download"/></svg> Download Original <span class="dl-ext">WebP</span></button>
+          </div>
+        </section>
+        <section class="detail-section">
+          <h3>Color palette</h3>
+          <div id="wv-palette" class="viewer-palette"></div>
+        </section>
+        <section class="detail-section">
+          <h3>Tags</h3>
+          <div id="wv-tags" class="tag-list"></div>
+        </section>
+        <section class="detail-section">
+          <h3>AI tags <span id="wv-ai-source-label"></span></h3>
+          <div id="wv-ai-tags" class="tag-list"></div>
+          <p class="detail-note" id="wv-ai-note">No AI tags generated for this wallpaper.</p>
+        </section>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="banner-viewer" class="viewer-dialog banner-viewer-dialog" aria-labelledby="bv-title">
+    <div class="viewer-layout profile-viewer-layout">
+      <div class="viewer-stage banner-viewer-stage" id="bv-stage" data-mode="crop">
+        <div class="pv-stage-bar">
+          <div id="bv-crop-track" class="pv-segmented" role="group" aria-label="Banner preview mode">
+            <button type="button" data-bv-mode="crop" class="active" aria-pressed="true">Discord Crop Preview</button>
+            <button type="button" data-bv-mode="full" aria-pressed="false">Full Banner</button>
+          </div>
+        </div>
+        <div class="bv-canvas-wrap">
+          <div class="viewer-skeleton skeleton" aria-hidden="true"></div>
+          <div id="bv-crop-card" class="discord-card-shell bv-crop-card">
+            <div class="discord-card-surface">
+              <div class="discord-banner bv-discord-banner">
+                <img id="bv-banner-img" alt="" decoding="async">
+              </div>
+              <div class="discord-avatar-row">
+                <div class="discord-avatar-ring bv-sample-avatar" aria-hidden="true">
+                  <span class="bv-sample-monogram">S<span>.</span></span>
+                  <span class="discord-status-dot"></span>
+                </div>
+                <div class="discord-badges"><span class="dc-badge kit">Banner Crop</span></div>
+              </div>
+              <div class="discord-card-body">
+                <div class="discord-identity">
+                  <strong>Discord Preview</strong>
+                  <span>@scarletpic · live banner framing</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="bv-full-wrap">
+            <img id="bv-full-img" alt="" decoding="async">
+          </div>
+        </div>
+        <div class="viewer-image-error" id="bv-error" hidden><p>The banner could not load.</p><button class="key" id="bv-retry">Retry</button></div>
+        <button class="viewer-arrow prev" id="bv-prev" aria-label="Previous banner"><svg class="icon"><use href="assets/icons.svg#chevron-left"/></svg></button>
+        <button class="viewer-arrow next" id="bv-next" aria-label="Next banner"><svg class="icon"><use href="assets/icons.svg#chevron-right"/></svg></button>
+      </div>
+      <div class="viewer-details profile-viewer-details">
+        <div class="viewer-heading"><span class="sidebar-label">Discord Banner</span><button class="icon-button" id="close-banner-viewer" aria-label="Close banner"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
+        <h2 id="bv-title"></h2>
+        <p class="viewer-dimensions" id="bv-meta"></p>
+        <div class="viewer-actions">
+          <button class="key" id="bv-save"><svg class="icon"><use href="assets/icons.svg#heart"/></svg><span>Save</span></button>
+          <a class="secondary-button" id="bv-telegram-link" target="_blank" rel="noopener noreferrer" hidden><svg class="icon"><use href="assets/icons.svg#external-link"/></svg> Telegram</a>
+        </div>
+        <button type="button" class="secondary-button viewer-builder-btn" id="bv-open-builder"><svg class="icon"><use href="assets/icons.svg#wand"/></svg> Open in Builder (Locked Banner)</button>
+        <section class="detail-section">
+          <h3>Download banner</h3>
+          <div class="pv-downloads">
+            <button type="button" id="bv-download" class="key pv-kit-btn"><svg class="icon"><use href="assets/icons.svg#download"/></svg> Download Banner (PNG)</button>
+            <button type="button" id="bv-download-original" class="secondary-button pv-kit-btn"><svg class="icon"><use href="assets/icons.svg#download"/></svg> Download Original <span class="dl-ext">WebP</span></button>
+          </div>
+        </section>
+        <section class="detail-section">
+          <h3>Color palette</h3>
+          <div id="bv-palette" class="viewer-palette"></div>
+        </section>
+        <section class="detail-section">
+          <h3>Tags</h3>
+          <div id="bv-tags" class="tag-list"></div>
+        </section>
+        <section class="detail-section">
+          <h3>AI tags <span id="bv-ai-source-label"></span></h3>
+          <div id="bv-ai-tags" class="tag-list"></div>
+          <p class="detail-note" id="bv-ai-note">No AI tags generated for this banner.</p>
+        </section>
+      </div>
+    </div>
+  </dialog>
   <dialog id="about-dialog" class="about-dialog glass" aria-labelledby="about-heading">
     <div class="viewer-heading"><span class="sidebar-label">Tags & tools</span><button id="close-about" class="icon-button" aria-label="Close information"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
     <h2 id="about-heading">A little order.<br>A lot to explore.</h2>
     <p>Color comes from every pixel's average. Palette tags look at the spread of colors. Caption tags come from the creator.</p>
     <div class="about-note"><svg class="icon"><use href="assets/icons.svg#tag"/></svg><div><strong id="about-ai-status">AI tags have not been generated.</strong><p>The included WD14 tool can add anime attributes and character predictions. You can also import an AI tags file here.</p></div></div>
-    <h3>Your collection stays yours</h3><p>Saved images and your tags stay in this browser. Export a backup to keep them or move them to another browser. Nothing is uploaded.</p>
+    <h3>Your collection stays yours</h3><p>Saved items and your tags stay in this browser. Export a backup to keep them or move them to another browser. Nothing is uploaded.</p>
     <div class="about-actions"><button id="export-data" class="key"><svg class="icon"><use href="assets/icons.svg#download"/></svg> Export my data</button><button id="import-data" class="secondary-button"><svg class="icon"><use href="assets/icons.svg#upload"/></svg> Import tags / data</button></div>
     <input id="import-file" type="file" accept=".json,application/json" hidden>
-    <div class="about-footer"><span>Optimized WebP images. Original JPEGs are in your backup.</span><span>No remote fonts, analytics, or model requests.</span></div>
+    <div class="about-footer"><span>Optimized WebP &amp; GIF media. Instant PNG conversion in your browser.</span><span>No remote fonts, analytics, or model requests.</span></div>
   </dialog>
   <div id="toast" class="toast glass" popover="manual" role="status" aria-live="polite"><svg class="icon"><use href="assets/icons.svg#check"/></svg><span></span><div class="toast-fuse"></div></div>
   <noscript><div class="noscript-message">JavaScript is needed to browse this gallery. All image files are also available in the media folder.</div></noscript>

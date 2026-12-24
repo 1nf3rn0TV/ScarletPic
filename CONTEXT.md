@@ -1,6 +1,6 @@
 # ScarletPic — Technical & AI Context Guide
 
-This document is the authoritative engineering reference for developers and AI agents resuming work on **ScarletPic** (`https://github.com/1nf3rn0TV/ScarletPic`, deployed at `https://lucidity.lat`). Every path, command, schema, and invariant below reflects the actual checked-in codebase.
+This document is the authoritative engineering reference for developers and AI agents resuming work on **ScarletPic** (`https://github.com/1nf3rn0TV/ScarletPic`, deployed on **Cloudflare Pages** at `https://lucidity.lat` / `https://scarletpic.pages.dev`, with binary media served from **Cloudflare R2** at `https://media.lucidity.lat`). Every path, command, schema, and invariant below reflects the actual checked-in codebase.
 
 ---
 
@@ -9,18 +9,19 @@ This document is the authoritative engineering reference for developers and AI a
 | Layer | Implementation |
 | --- | --- |
 | **Runtime & Build** | Buildless native HTML5 / CSS3 / ES Modules (`"type": "module"`). Zero npm dependencies (`package.json` has scripts only). Requires Node `>=20` (verified on Node 24). |
-| **Styling & Fonts** | Dark crimson glass UI (`public/assets/style.css`: `--bg: #060608`, `--red: #f2323a`, `--brand: #ca0005`, `--paper: #f2f3f5`). Self-hosted `Panchang` (display) & `Pilcrow Rounded` (body) WOFF2 fonts, self-hosted Tabler SVG sprite (`public/assets/icons.svg`), Lenis smooth wheel (`public/assets/vendor/lenis.min.js`), and low-power WebGL dither shader (`#waves`, throttled & paused when `document.hidden`). |
-| **Hosting** | Netlify site `lucidityyyyy` → **`https://lucidity.lat`**, auto-deploying from `main` on `1nf3rn0TV/ScarletPic`. |
-| **Netlify Build** | `netlify.toml`: `command = "node tools/build-site.mjs"`, `publish = "public"`, `skip_processing = true`. |
-| **SEO Generation** | `tools/build-site.mjs` resolves origin via `--site-url` → `process.env.SITE_URL` → `process.env.URL` → `site.config.json`, then writes `public/robots.txt`, `public/sitemap.xml` (86 pages of 96 images in `discover` seed-17 order), and injects `<link rel="canonical" data-site-base="...">` + `<meta property="og:url">` into `public/index.html`. |
-| **Line Endings & Git** | `.gitattributes` enforces `eol=lf` on all text/code/JSON/Markdown files and `binary` on `*.webp`, `*.gif`, `*.woff2`. `.gitignore` excludes `.models/`, `.venv/`, `.venv*/`, `__pycache__/`, `.netlify/`, `*.pyc`. |
+| **Styling & Fonts** | Dark crimson glass UI (`public/assets/style.css`: `--bg: #060608`, `--red: #f2323a`, `--brand: #ca0005`, `--paper: #f2f3f5`). Self-hosted `Panchang` (display) & `Pilcrow Rounded` (body) WOFF2 fonts, self-hosted Tabler SVG sprite (`public/assets/icons.svg`), Lenis smooth wheel (`public/assets/vendor/lenis.min.js`), low-power WebGL background shader (`#waves`, throttled & paused when `document.hidden`), plus WebGL2 shaders in Profile Builder Studio (`PromptBar` & `RefineFrame`). |
+| **Hosting (Frontend + API)** | **Cloudflare Pages** project `scarletpic` (`https://scarletpic.pages.dev` → custom domain **`https://lucidity.lat`**), configured via `wrangler.jsonc` (`pages_build_output_dir = "public"`, `compatibility_date = "2026-12-23"`, `[ai] binding = "AI"`). |
+| **Server-Side AI Function** | `functions/api/compose.js` (`POST /api/compose`) — Cloudflare Pages Function invoking Workers AI (`context.env.AI`) with structured JSON output, 4.5s timeout, secondary model fallback, and deterministic bilingual FR/EN fallback. |
+| **Media CDN (R2)** | **Cloudflare R2 Standard** bucket `scarletpic-media` mapped to **`https://media.lucidity.lat`** (**183,471** objects, **8,253,129,375 B** = **7.686 GiB** / **8.253 GB**, `1.747 GB` headroom under R2's 10 GB Free Tier). CORS allows `https://lucidity.lat` and `https://scarletpic.pages.dev` so `<canvas>` WebP→PNG export, GIF fetch, and WebGL2 `RefineFrame` texture uploads succeed cleanly. |
+| **SEO & Manifest Build** | `tools/build-site.mjs` resolves origin via `--site-url` → `SITE_URL` → `CF_PAGES_URL` → `URL` → `site.config.json`, and media base via `--media-base` → `MEDIA_BASE` → `site.config.json`. Writes `public/robots.txt`, `public/sitemap.xml` (684 pages, 24,590 capped `<image:loc>` entries using `https://media.lucidity.lat/media/images/...`, `2.94 MiB`), syncs `public/data/manifest.json` (preserving & auto-discovering sharded AI tag files), and injects `<link rel="canonical">`, `<meta property="og:url">`, `<meta name="scarletpic-media-base">`, and `<link rel="preconnect" href="https://media.lucidity.lat" crossorigin>` into `public/index.html`. |
+| **Line Endings & Git** | `.gitattributes` enforces `eol=lf` on all text/code/JSON/Markdown files and `binary` on `*.webp`, `*.gif`, `*.woff2`. `.gitignore` excludes `public/media/`, `.models/`, `.venv/`, `.venv*/`, `__pycache__/`, `.netlify/`, `*.pyc`. Historical `public/media/` blobs were stripped via `git-filter-repo` so `.git` stays lean. |
 
-### Security Headers & CSP (Dual-File Mirror)
+### Security Headers & CSP (Dual-File Parity)
 
-Identical HTTP headers are declared in **both** `netlify.toml` (Git deploys) and `public/_headers` (folder/CLI deploys):
+Identical HTTP headers are declared in **both** `public/_headers` (Cloudflare Pages) and `netlify.toml` (enforced identical by `tools/check-site.mjs`):
 
 ```text
-Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://media.lucidity.lat data: blob:; font-src 'self'; connect-src 'self' https://media.lucidity.lat; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
 X-Content-Type-Options: nosniff
 Referrer-Policy: strict-origin-when-cross-origin
 X-Frame-Options: DENY
@@ -28,345 +29,252 @@ Permissions-Policy: camera=(), microphone=(), geolocation=()
 ```
 
 Cache rules:
-- `/media/*` → `public, max-age=31536000, immutable`
+- `/media/*` → `public, max-age=31536000, immutable` (also applied directly on every R2 object)
 - `/assets/*` → `public, max-age=3600, must-revalidate`
 - `/data/*` and `/` → `public, max-age=0, must-revalidate`
+- `/api/compose` → `Cache-Control: no-store`
 
-> **Gotcha:** Self-hosted media under `public/media/` works under `'self'` automatically. If you ever offload media to an external CDN or R2 bucket, you **must** update `img-src` and `connect-src` (for client-side `fetch()`/`canvas` PNG conversion and GIF downloads) in **both** `netlify.toml` and `public/_headers`.
+### Runtime Media Base Resolution (`gallery_logic.js`)
+
+`resolveRuntimeMediaBase(metaBase, manifestBase, locationLike)`:
+- On production hosts (e.g. `lucidity.lat`, `scarletpic.pages.dev`), resolves `https://media.lucidity.lat/` from `<meta name="scarletpic-media-base">` or `manifest.json`.
+- On `localhost` / `127.0.0.1`, defaults to `''` (local `public/media/`) unless `?media=remote` is passed in the query string (which activates `https://media.lucidity.lat/`). Passing `?media=local` on any host forces relative local paths.
+- `mediaUrl(rel)` prefixes relative `media/...` paths with the active `mediaBase`, leaving `https://`, `data:`, and `blob:` URLs untouched.
 
 ---
 
 ## 2. Exact `tools/check-site.mjs` Invariants (DO NOT BREAK)
 
-Run `npm run check` (or `node tools/check-site.mjs --require-complete-ai`) after every change. Every check below is enforced with `node:assert/strict`:
+Run `npm run check` or `node tools/check-site.mjs --remote-media --require-complete-ai` after every change. Every check below is enforced with `node:assert/strict`:
 
-1. **Catalogue Integrity (`public/data/catalogue.json`)**
-   - `brand === "ScarletPic"`, `Number.isInteger(count) && count > 0`, `images.length === count`, unique `row.id` values.
-   - `Set(images.map(r => r.post))` must deeply equal `Set(Object.keys(posts))`.
+1. **`mediaUrl` & Media Path Helpers (`public/assets/gallery_logic.js`)**
+   - `normalizeMediaBase`, `mediaUrl`, `resolveRuntimeMediaBase` (`localhost`, `?media=remote`, `?media=local`), `pfpImagePath` (`.webp` / `.gif` / explicit `row.image`), `pfpThumbPath`, `isPfpAnimated`, and `inferItemStyle` (`real`, `anime`, `art`).
+2. **PFPs Catalogue Integrity (`public/data/catalogue.json`)**
+   - `brand === "ScarletPic"`, `Number.isInteger(count) && count > 0`, `images.length === count` (`65,570`), unique `row.id` values.
+   - `Set(images.map(r => r.post))` must deeply equal `Set(Object.keys(posts))` (`6,039` posts).
    - `colors` and `palettes` aggregate counts must match actual image tallies exactly.
-2. **Explore Media Directory Exact Parity**
-   - `public/media/thumbs/` and `public/media/images/` must each contain **exact** file count `=== catalogue.count` (`8,213`), with every `<id>.webp` file existing and `size > 12` bytes.
-   - **Rule:** Never place Ready Profiles or auxiliary assets inside `thumbs/` or `images/`; keep all profile assets under `public/media/profiles/`.
-3. **Pure Logic Unit Tests**
-   - `public/assets/gallery_logic.js`: `discoveryHash` determinism & seed variance, `filterRows` (color+palette, multi-word AND search, `anime` caption tag > 0, saved view), `cleanTags`, and `paginateRows` across page sizes `[48, 96, 192]` plus out-of-range/invalid clamping.
-   - `tools/build-site.mjs`: `generateSeo()` page count, `<url>` / `<image:loc>` ordering (seed 17), `robots.txt` sitemap line, empty-origin behavior, and rejection of non-HTTP(S), credentialed, or path/query origins.
-   - `public/assets/profiles_ui.js`: `normalizeHex`, `profileColors`, `isGifPath`, `indexProfile`, `filterProfiles` (`featured`, `newest`, `kit: 'full'|'preview'`, query/color/tag/source, `savedOnly`), `buildProfileTagOptions`, `buildProfileColorCounts`.
-4. **Static HTML, JS & Config Invariants**
-   - `public/index.html` must contain `<title>ScarletPic`.
-   - **Banned-substring guard (lines 88 & 162):** A case-insensitive regex scans `public/index.html`, `public/assets/app.js`, `public/assets/profiles_ui.js`, `public/assets/style.css`, `public/data/catalogue.json`, `public/404.html`, and `public/data/profiles.json` to ensure no legacy platform/handle/attribution strings (`BANNED_SUBSTRINGS` in `tools/ingest_profiles.py` and `tools/tag_profiles_ai.py`) appear anywhere in served assets.
-   - **Zero static `<img ... src=...>` in `public/index.html`:** Every `<img>` element in `index.html` must omit `src` so nothing fetches eagerly on first paint; JS sets `src` dynamically.
-   - **Required viewport-loader literals in `public/assets/app.js`:** Must preserve the exact substrings `rootMargin:'0px',threshold:.01`, `while(activeLoads<4&&queue.length)`, and `button.dataset.visible!=='true'`.
+   - Pure logic unit tests for `filterRows`, `cleanTags`, and `paginateRows` across page sizes `[48, 96, 192]`.
+3. **SEO, Sitemap Cap & Shard Resolution (`tools/build-site.mjs`)**
+   - `SITEMAP_IMAGE_CAP_THRESHOLD = 25000`, `SITEMAP_MAX_BYTES = 18 MiB`, `CF_PAGES_SAFETY_BYTES = 24 MiB`.
+   - Verifies `generateSeo()` page count, seed-17 ordering, `<image:loc>` capping for large catalogues (`> 25,000` images), `mediaBase` prefixing, `robots.txt`, empty-origin behavior, and rejection of invalid/credentialed URLs.
+   - Verifies `resolveCategoryAi()` natural-sort discovery of sharded `data/*-*.json` files (ignoring `.tmp` files) and `validateAiShards()` duplicate-ID & score-threshold checks.
+4. **Local vs Remote Media Mode**
+   - When `--remote-media` is passed OR (`site.config.json` defines `mediaBase` and `public/media/` is absent), local disk existence checks for media files are skipped while strict relative `media/...` format checks remain enforced across every dataset.
+5. **Static HTML, JS, CSS, Cloudflare Pages & Builder Checks**
+   - `public/index.html` contains `<title>ScarletPic`, zero static `<img ... src=...>`, zero duplicate `id="..."` attributes, and every literal `$('#some-id')` across `app.js`, `profiles_ui.js`, `collections_ui.js`, `builder_ui.js`, `prompt_bar.js`, and `refine_frame.js` exists in `public/index.html`.
+   - **Banned-substring guard:** Case-insensitive regex scans all served HTML/JS/CSS and all 5 collection JSON datasets to guarantee zero legacy attribution/platform substrings (`BANNED_SUBSTRINGS` in `tools/ingest_profiles.py` and `tools/tag_collection_ai.py`) appear anywhere.
+   - **Required literals in `app.js`:** `rootMargin:'0px',threshold:.01`, `while(activeLoads<4&&queue.length)`, `button.dataset.visible!=='true'`, and `fetchMergedAi(aiSpec, fieldKey)`.
    - **No redirects:** `netlify.toml` and all served files must not contain `[[redirects]]`, `http-equiv="refresh"`, `location.assign(`, or `location.replace(`.
-   - **Unique & bound DOM IDs:** Zero duplicate `id="..."` values in `public/index.html`. Every literal `$('#some-id')` match in **both** `public/assets/app.js` and `public/assets/profiles_ui.js` must exist as `id="some-id"` in `public/index.html`.
-   - **Valid relative links & required public files:** Every non-HTTP/data relative `href`/`src` in `public/index.html` must exist in `public/`. `public/` must contain `rules.txt`, `robots.txt`, `sitemap.xml`, `404.html`, `_headers`.
-5. **Explore AI Tags (`public/data/ai-tags.json`)**
-   - Every key in `ai.images` must exist in `catalogue.images`.
-   - Each tag list must have unique `tag` names, `category` in `['general', 'character']`, finite `score` in `[0, 1]`, `score + 0.00005 >= threshold`, sorted descending by `score`.
-   - Passing `--require-complete-ai` requires `Object.keys(ai.images).length === catalogue.count`.
-6. **Ready Profiles Data Validation (when `public/data/profiles.json` exists)**
-   - Passes banned-substring check, `brand === "ScarletPic"`, `profiles.length === count`, unique `id`s.
-   - Every non-null path in `thumb`, `preview`, `pfp`, `banner`, `pfp2`, `banner2` must exist on disk under `public/`.
-   - Counts entries in `public/data/profiles-ai-tags.json` if present.
+   - **Cloudflare Pages & Builder invariants:** `wrangler.jsonc` defines `pages_build_output_dir = "public"` and Workers AI binding `"AI"`; `functions/api/compose.js` uses `context.env?.AI` in `onRequestPost`; `builder_ui.js` calls same-origin `fetch('/api/compose'` with zero external AI provider URLs; `prompt_bar.js` contains the `#version 300 es` fluted shader (`flute`, `lens`, `shine`, `bloom`, `grain`) and morphing `ARROW_UP`/`SQUARE` paths; `refine_frame.js` contains `#version 300 es`, `textureLod`, `LINEAR_MIPMAP_LINEAR`, and `crossOrigin = 'anonymous'`.
+   - **Dual-file CSP parity:** `netlify.toml` and `public/_headers` `Content-Security-Policy` headers must match identically and allow `'self'` + `https://media.lucidity.lat` (and configured `site.config.json` `mediaBase`) in both `img-src` and `connect-src`.
+   - **Cloudflare Pages 25 MiB per-file safety guard:** Every file in `public/data/` and `public/sitemap.xml` must be strictly `< 24 MiB` (`25,165,824` bytes). Currently max file is `public/data/catalogue.json` at `22,337,006 B` (`21.30 MiB`).
+6. **Manifest & Sharded AI Tags Validation (All 5 Categories)**
+   - Validates `public/data/manifest.json` (`version === 1`, `brand === "ScarletPic"`, exact category counts, valid relative `data/*.json` paths, valid string or non-empty shard array for each `ai` spec).
+   - Validates every AI shard across all 5 categories: known IDs only, **0 duplicate IDs across shards**, unique tags per item, `category` in `['general', 'character']`, `score` in `[0, 1]`, `score + 0.00005 >= threshold`, sorted descending.
+   - `--require-complete-ai` requires `aiCoverage === catalogue.count` (`65,570 / 65,570`).
+7. **Unit Tests for Ready Profiles, Matching, Banners, Wallpapers, Builder & `/api/compose`**
+   - Tests `profiles_ui.js` (`normalizeHex`, `profileColors`, `isGifPath`, `filterProfiles`, `canRenderLiveCard`, `resolveStageMode`), `collections_ui.js` (`indexMatchingItem`, `filterMatchingItems`, `indexWallpaperItem`, `filterWallpaperItems`, `extractBannersFromProfiles`, `filterBannerItems`), `builder_ui.js` (`parsePromptLocally`, `hexToLab`, `deltaE`, `scoreHarmony`, `pickHarmonizedPair`, `extractComboNitroColors`), and `functions/api/compose.js` (`sanitizeComposeSpec`, mocked Workers AI `onRequestPost`, 400 on empty prompt, 200 fallback on AI failure with zero leaked internals).
 
 ---
 
-## 3. Exact JSON Schemas (`public/data/`)
+## 3. Exact JSON Schemas (`public/data/` — 17 files, 103.50 MiB total)
 
-### 3.1 `public/data/catalogue.json` (~2.02 MB · 8,213 images · 398 posts)
+### 3.1 `public/data/manifest.json` (`930 B`)
 
 ```json
 {
   "version": 1,
   "brand": "ScarletPic",
-  "count": 8213,
-  "colors": {
-    "black": 1040, "blue": 1494, "brown": 643, "cyan": 248,
-    "gray": 2314, "green": 225, "orange": 415, "pink": 285,
-    "purple": 472, "red": 942, "white": 52, "yellow": 83
-  },
-  "palettes": { "limited": 5386, "monochrome": 1605, "multicolor": 1222 },
-  "posts": {
-    "7284274130143186222": { "tags": ["anime"] }
-  },
-  "notes": {},
-  "images": [
-    {
-      "id": "7284274130143186222-01",
-      "name": "pink #0001",
-      "color": "pink",
-      "hex": "#785765",
-      "palette": "multicolor",
-      "paletteColors": ["purple", "orange", "yellow", "red", "blue"],
-      "width": 1080,
-      "height": 1080,
-      "displayWidth": 1080,
-      "displayHeight": 1080,
-      "post": "7284274130143186222",
-      "brightness": 0.402
+  "mediaBase": "https://media.lucidity.lat",
+  "categories": {
+    "pfps": {
+      "count": 65570,
+      "data": "data/catalogue.json",
+      "ai": [
+        "data/ai-tags.json",
+        "data/ai-tags-yp-1.json",
+        "data/ai-tags-yp-2.json",
+        "data/ai-tags-yp-3.json",
+        "data/ai-tags-anilaev-1.json",
+        "data/ai-tags-anilaev-2.json",
+        "data/ai-tags-anilaev-3.json"
+      ]
+    },
+    "profiles": {
+      "count": 2963,
+      "data": "data/profiles.json",
+      "ai": "data/profiles-ai-tags.json"
+    },
+    "matching": {
+      "count": 3691,
+      "data": "data/matching.json",
+      "ai": "data/matching-ai-tags.json"
+    },
+    "banners": {
+      "count": 2392,
+      "data": "data/banners.json",
+      "ai": "data/banners-ai-tags.json"
+    },
+    "wallpapers": {
+      "count": 10286,
+      "data": "data/wallpapers.json",
+      "ai": "data/wallpapers-ai-tags.json"
     }
-  ]
+  }
 }
 ```
 
-### 3.2 `public/data/ai-tags.json` (~5.80 MB · 8,213 images · 105,299 predictions · 2,693 distinct tags)
+### 3.2 `public/data/catalogue.json` (`21.30 MiB` · `65,570` PFPs · `6,039` posts)
+
+- **Composition:** `8,213` original archive (`<post>-<nn>`) + `31,192` *Your Profile* (`yp-...`) + `26,165` *Anilaev* (`anilaev-...`).
+- **Palettes:** `limited: 42,448`, `monochrome: 13,011`, `multicolor: 10,111`.
+- **Colors:** `black: 3,632`, `blue: 7,174`, `brown: 7,991`, `cyan: 1,465`, `gray: 26,037`, `green: 1,181`, `orange: 6,347`, `pink: 1,822`, `purple: 1,966`, `red: 6,472`, `white: 581`, `yellow: 902`.
+- **Styles:** `anime: 41,550`, `real: 12,828`, `art: 2,979`, inferred from AI tags for the `8,213` original archive rows. `6` rows are animated `.gif` (`ext: "gif"` / `animated: true`).
 
 ```json
 {
-  "model": "SmilingWolf/wd-swinv2-tagger-v3",
-  "parameters": { "threshold": 0.35, "character_threshold": 0.85 },
-  "images": {
-    "7284274130143186222-01": [
-      { "tag": "1girl", "score": 0.9785, "category": "general" },
-      { "tag": "1boy", "score": 0.9669, "category": "general" }
-    ]
-  },
-  "runtime": {
-    "provider": "directml",
-    "processed_this_run": 43,
-    "elapsed_seconds": 4.45,
-    "images_per_second": 9.67,
-    "batch_size": 4
-  },
-  "runs": [],
-  "updates": [],
-  "last_updated_at": "2026-12-06T20:24:00+00:00"
+  "id": "anilaev-47042-01",
+  "name": "gray #0001",
+  "color": "gray",
+  "hex": "#c0c5d2",
+  "palette": "limited",
+  "paletteColors": ["blue", "purple", "pink"],
+  "width": 588,
+  "height": 592,
+  "displayWidth": 588,
+  "displayHeight": 592,
+  "post": "anilaev-47042",
+  "brightness": 0.783,
+  "style": "anime",
+  "animated": false,
+  "source": "anilaev",
+  "sourceLabel": "Anilaev"
 }
 ```
 
-### 3.3 `public/data/profiles.json` (~1,075.4 KB · 1,439 profiles · 1,433 Full Kits · 305 paired kits · 438 animated GIF kits)
+### 3.3 Sharded PFP AI Tags (`7` shards · `65,570 / 65,570` · `1,016,141` predictions · `5,699` tags · `651` characters)
 
-Top-level keys: `version`, `brand`, `count`, `sources`, `colors`, `profiles`.
+| Shard File | PFPs Covered | File Size |
+| --- | ---: | ---: |
+| `public/data/ai-tags.json` | 8,213 | 5.80 MiB |
+| `public/data/ai-tags-yp-1.json` | 10,400 | 8.54 MiB |
+| `public/data/ai-tags-yp-2.json` | 10,400 | 8.99 MiB |
+| `public/data/ai-tags-yp-3.json` | 10,392 | 9.11 MiB |
+| `public/data/ai-tags-anilaev-1.json` | 8,722 | 7.51 MiB |
+| `public/data/ai-tags-anilaev-2.json` | 8,722 | 8.02 MiB |
+| `public/data/ai-tags-anilaev-3.json` | 8,721 | 8.02 MiB |
 
-```json
-{
-  "version": 1,
-  "brand": "ScarletPic",
-  "count": 1439,
-  "sources": {
-    "yudzuruhub":   { "label": "Yudzuru",         "url": "https://t.me/yudzuruhub",   "count": 277 },
-    "ketaksetamin": { "label": "God Profile",     "url": "https://t.me/ketaksetamin", "count": 896 },
-    "dscrdprfl":    { "label": "Discord Profile", "url": "https://t.me/dscrdprfl",    "count": 266 }
-  },
-  "colors": {
-    "black": 115, "blue": 313, "brown": 45, "cyan": 39,
-    "gray": 644, "green": 20, "orange": 24, "pink": 40,
-    "purple": 54, "red": 72, "white": 66, "yellow": 7
-  },
-  "profiles": [
-    {
-      "id": "ketaksetamin-47",
-      "source": "ketaksetamin",
-      "sourceLabel": "God Profile",
-      "number": "47",
-      "name": "Profile #47",
-      "postUrl": "https://t.me/ketaksetamin/177",
-      "date": "2024-08-25T16:18:35+00:00",
-      "hasKit": true,
-      "animated": false,
-      "matching": true,
-      "preview": "media/profiles/ketaksetamin/ketaksetamin-47-preview.webp",
-      "thumb": "media/profiles/ketaksetamin/ketaksetamin-47-thumb.webp",
-      "pfp": "media/profiles/ketaksetamin/ketaksetamin-47-pfp.webp",
-      "banner": "media/profiles/ketaksetamin/ketaksetamin-47-banner.webp",
-      "pfp2": "media/profiles/ketaksetamin/ketaksetamin-47-pfp2.webp",
-      "banner2": null,
-      "pfpWidth": 512,
-      "pfpHeight": 512,
-      "bannerWidth": 800,
-      "bannerHeight": 450,
-      "colors": ["#2B3670", "#232A39"],
-      "colorsSource": "caption",
-      "color": "blue",
-      "palette": "limited",
-      "paletteColors": ["blue"],
-      "tags": ["matching", "static"],
-      "brightness": 0.464
-    }
-  ]
-}
-```
+Every shard shares the schema `{ "model": "SmilingWolf/wd-swinv2-tagger-v3", "parameters": { "threshold": 0.35, "character_threshold": 0.85 }, "images": { "<id>": [ { "tag": "...", "score": 0.95, "category": "general" } ] }, ... }` and is merged in parallel by `fetchMergedAi(aiSpec, 'images')` in `app.js`.
 
-Field notes:
-- `id`: `<source>-<number>` (collision fallback `<source>-<number>-<msg_id>`, or `<source>-m<msg_id>` if unnumbered).
-- `hasKit`: `true` iff both `pfp` and `banner` are non-null files on disk. Partial kits (`pfp` without `banner`, e.g., `ketaksetamin` `#53` ver 1/2 and `#170`) have `hasKit: false` while still exposing their available `pfp` download button.
-- `pfp` / `banner` / `pfp2` / `banner2`: relative to `public/`. Static assets use `.webp`; animated assets use `.gif` (e.g. `ketaksetamin-54-banner.gif`).
-- `colors`: 2-element uppercase `[primary, accent]` `#RRGGBB` pair. `colorsSource` is `"caption"` when parsed from the post caption or `"extracted"` when generated by clustering.
-- `tags`: canonical ASCII `snake_case`, mutually exclusive `solo` vs `matching` and `static` vs `animated`, deduplicated and sorted, with all banned substrings stripped.
+### 3.4 `public/data/profiles.json` (`2.23 MiB` · `2,963` profiles) & `profiles-ai-tags.json` (`4.14 MiB`)
 
-### 3.4 `public/data/profiles-ai-tags.json` (~2.21 MB · 1,439 profiles · 40,801 predictions · 2,348 distinct tags · 88 character tags)
+- **Totals:** `2,963` profiles (`2,945` Full Kits / `99.4%`, `363` paired kits, `636` animated GIF kits, `7` partial, `11` preview-only) across **7** sources: `yudzuruhub` (277), `ketaksetamin` (896), `dscrdprfl` (266), `disocordprofile` (205), `reicawi` (290), `delhope_discord` (213), `community` (*Your Profile*, 816).
+- **AI Tags:** `2,963 / 2,963` profiles tagged (`76,486` predictions, `3,088` distinct tags, `191` distinct characters) under root key `"profiles"`.
+- **Path rule:** `pfp`, `banner`, `pfp2`, `banner2` must be relative `media/profiles/...` paths and must never point to `*-preview.*` or `*-thumb.*`.
 
-```json
-{
-  "model": "SmilingWolf/wd-swinv2-tagger-v3",
-  "parameters": { "threshold": 0.35, "character_threshold": 0.85 },
-  "profiles": {
-    "ketaksetamin-47": [
-      { "tag": "astronaut", "score": 0.9713, "category": "general" },
-      { "tag": "1girl", "score": 0.9563, "category": "general" },
-      { "tag": "long_hair", "score": 0.9388, "category": "general" },
-      { "tag": "spacesuit", "score": 0.9299, "category": "general" }
-    ]
-  },
-  "runtime": {
-    "provider": "directml",
-    "processed_profiles": 806,
-    "processed_images": 1012,
-    "elapsed_seconds": 82.39,
-    "images_per_second": 12.28,
-    "batch_size": 4
-  },
-  "last_updated_at": "2026-12-21T19:07:32+00:00"
-}
-```
+### 3.5 `public/data/matching.json` (`2.33 MiB` · `3,691` pairs) & `matching-ai-tags.json` (`5.19 MiB`)
+
+- **Sources:** `avatarka_oboi7` (*Avatarka Pairs*, 1,416), `anilaev` (*Anilaev Pairs*, 480), `community` (*Your Profile*, 1,795).
+- **Item fields:** `id`, `source`, `sourceLabel`, `name`, `date`, `postUrl`, `thumb1`, `thumb2`, `image1`, `image2`, `width1`, `height1`, `width2`, `height2`, `color`, `palette`, `paletteColors`, `brightness`, `tags`.
+- **AI Tags:** `3,691 / 3,691` items tagged (`95,015` predictions, `3,360` distinct tags, `362` distinct characters) under root key `"items"` (merged across `image1` + `image2` by max score per tag).
+
+### 3.6 `public/data/banners.json` (`1.23 MiB` · `2,392` items) & `banners-ai-tags.json` (`1.81 MiB`)
+
+- **Sources:** `community` (*Your Profile*, 2,392: `951` anime, `925` art, `516` real, `37` animated GIFs). At runtime, `app.js` also surfaces banners extracted from `profiles.json` (`extractBannersFromProfiles`).
+- **Item fields:** `id`, `source`, `sourceLabel`, `name`, `date`, `style`, `animated`, `thumb`, `image`, `width`, `height`, `hex`, `colors` (`[primary, accent]` Nitro pair), `color`, `palette`, `paletteColors`, `brightness`, `tags`.
+- **AI Tags:** `2,392 / 2,392` items tagged (`32,270` predictions, `2,176` distinct tags, `169` distinct characters) under root key `"items"`.
+
+### 3.7 `public/data/wallpapers.json` (`4.11 MiB` · `10,286` items) & `wallpapers-ai-tags.json` (`5.18 MiB`)
+
+- **Sources:** `iwals` (*iWals*, 10,027), `community` (*Your Profile*, 259).
+- **Item fields:** `id`, `source`, `sourceLabel`, `name`, `date`, `postUrl`, `thumb`, `image`, `width`, `height`, `color`, `palette`, `paletteColors`, `brightness`, `tags`.
+- **AI Tags:** `10,286 / 10,286` items tagged (`94,324` predictions, `2,026` distinct tags, `53` distinct characters) under root key `"items"`.
 
 ---
 
-## 4. Telegram Sources & Ingestion Pipeline (`tools/ingest_profiles.py`)
+## 4. Profile Builder Studio & Workers AI `/api/compose`
 
-### Channel Quirks & Availability Matrix
+### Architecture
 
-1. **`t.me/yudzuruhub` (*Yudzuru*) — 277 ingested (275 Full Kits · 13 paired · 2 preview-only)**
-   - Public channel posts are **3–4 photo albums**: preview card + PFP (+ optional second PFP) + banner.
-   - **Classification quirk:** Many albums have identical aspect ratios for PFP and banner, and ~21 posts place the banner *before* the PFP in album order. Scrapers classify album slots via **OpenCV multi-scale template matching** directly against the preview card's banner strip and avatar circle(s) (275/275 matched, 0 fallbacks).
-   - **Color quirk:** 0 captions contain Nitro hex codes; all entries use harmonious 2-color Nitro gradients extracted via k-means / median-cut clustering (`colorsSource: "extracted"`).
-   - Posts `#246` and `#247` are video previews whose standalone assets are Telegram document-gated in `Yudzuru chat` comments.
-
-2. **`t.me/ketaksetamin` (*God Profile*) — 896 ingested (892 Full Kits · 206 paired · 213 animated GIF kits · 3 partial · 1 preview-only)**
-   - **Early album era (`#1..#176`):** Public album photos yielded **170 Full Kits** (135 solo + 35 paired `pfp2`) + **3 partial kits** (`#53` ver 1/2, `#170`), classified via OpenCV preview ROI matching + aspect tie-breaker.
-   - **Comment-gated & web-hidden era (`#177..#900`):** Upgraded via authenticated Telethon discussion-group download (`pfp`, `banner`, paired `pfp2`/`banner2`, `.zip`/`.rar` extraction, animated `.gif`/`.mp4` assets) and promotion of all **90** previously web-hidden `#811..#900` posts, leaving only **1** preview-only entry (`#207`, comments unavailable) plus **8** Boosty/Patreon exclusive posts (`#237..#244`, `is_exclusive: true`, skipped at ingest).
-   - **Caption & tag quirks:** Captions include `#RRGGBB`, `##RRGGBB`, bare 6-hex codes without `#` under `Background gradient`, and 5-digit typos (`#fffff` → `#FFFFFF`). `ingest_profiles.py` normalizes Russian hashtags into English via `TAG_TRANSLATIONS` plus stem prefixes (`одиноч*` → `solo`, `парн*` → `matching`, `аним*` → `animated`, `статич*`/`статик*` → `static`), drops channel/generic filler via `SKIP_TAGS`, and strips banned substrings.
-
-3. **`t.me/dscrdprfl` (*Discord Profile*) — 266 ingested (266 Full Kits / 100% · 86 paired · 225 animated GIF kits · 0 preview-only)**
-   - Caption Nitro hex codes (`colorsSource: "caption"`) paired with authenticated Telethon downloads of all official comment-thread static and animated PFP/banner documents (including 3 newly discovered posts beyond the original 263 public web scrape).
-
-### Exact Color, Palette & Optimization Rules in `tools/ingest_profiles.py`
-
-- **Analysis image:** For Full Kits, pastes `pfp` (128×128) + `banner` (128×128) side-by-side into a 256×128 RGB canvas; otherwise uses `pfp || banner || preview`.
-- **12 Color buckets (`color_name`):** Exact mirror of Explore's HSV classifier on mean RGB: `value < 0.18` → `black`; `sat < 0.15` → `white` (`min(r,g,b) > 0.85`) else `gray`; `15 <= hue < 65 && val < 0.58 && sat > 0.20` → `brown`; hue boundaries `red` (`<15` or `>=345`), `orange` (`<45`), `yellow` (`<70`), `green` (`<165`), `cyan` (`<200`), `blue` (`<260`), `purple` (`<315`), `pink` (`<345`).
-- **3 Palettes (`palette_of`):** 96×96 box sample; chromatic pixels require `sat > 0.25 && max > 0.16`. `< 5.5%` valid → `monochrome`; `>= 3` hue groups with `>= 6.5%` share each → `multicolor`; else `limited`. `paletteColors` retains up to 5 hue groups with `>= 2.5%` share.
-- **Harmonious Nitro extraction (`extract_harmonious_colors`):** 10-color `MEDIANCUT` quantization on 96×96 RGB; picks dominant atmosphere primary (`weight * (1 + 0.35*s) * (1.15 if 0.08<=v<=0.72 else 0.9)`) and a contrasting accent cluster (`weighted RGB distance >= 55`, `weight >= 0.025`), falling back to a value-shifted partner tone.
-- **Media sizing & budget:**
-  - `thumb`: `320×320` LANCZOS center-crop WebP
-  - `preview`: max `640×640` WebP
-  - `pfp` / `pfp2`: max `512×512` WebP (or `240px` GIF `<= 280 KB`)
-  - `banner` / `banner2`: max `960×960` WebP (or `420px` GIF `<= 380 KB`, `ffmpeg` Lanczos + `palettegen=stats_mode=diff` + `bayer_scale=5:diff_mode=rectangle` + `-gifflags +transdiff`)
-  - Quality preset: `72/78/82/82` (switches to `68/74/80/80` if projected size exceeds `0.92 * --max-mb`). Default `--max-mb 500.0`; pass `--reuse-existing` to preserve already-encoded files and avoid Git blob churn.
-
-### Re-Ingestion & Incremental Tagging Workflow
-
-```sh
-# 1. Re-ingest updated dump folders (preserving unchanged WebPs/GIFs)
-python tools/ingest_profiles.py --dump-root <dump-root> --reuse-existing --max-mb 500.0 --workers 8
-
-# 2. Incrementally GPU-tag new profile IDs (prunes removed IDs automatically)
-<dml-venv>/Scripts/python.exe tools/tag_profiles_ai.py --offline --provider auto --batch 4
-
-# Note: if existing preview-only IDs were upgraded to Full Kits, pass --force
-# (or remove those IDs from public/data/profiles-ai-tags.json) so AI tags
-# re-run on the new PFP + Banner assets instead of the old preview card.
-
-# 3. Rebuild SEO files and verify all invariants
-npm run build
-node tools/check-site.mjs --require-complete-ai
-```
+1. **`public/assets/prompt_bar.js` (`PromptBar`):**
+   - Renders a custom WebGL2 fluted-light optical lens backdrop (`#version 300 es`, uniforms `resolution`, `time`, `power`, `accent`) with graceful fallback when WebGL2 is unavailable.
+   - Supports 5 harmony effort levels (`wild`, `loose`, `balanced`, `tight`, `max`), 5 style modes (`any`, `anime`, `real`, `art`, `animated`), 8 `@Quick Presets`, 8 `/slash` commands, and 12-vertex smooth `requestAnimationFrame` SVG path morphing (`ARROW_UP` ↔ `SQUARE`).
+2. **`public/assets/refine_frame.js` (`RefineFrame`):**
+   - WebGL2 (`#version 300 es`) progressive reveal overlay for Builder PFP & Banner slots: loads R2 images with `crossOrigin = 'anonymous'`, generates mipmaps (`LINEAR_MIPMAP_LINEAR`), and sweeps a 3-octave FBM diagonal ink/cloud veil from blurry `textureLod` (`mipLevel = 4.6`) to crisp (`0.0`) with a luminous leading edge. Falls back to CSS transitions if WebGL2 or CORS texture upload is unavailable.
+3. **`functions/api/compose.js` (`POST /api/compose`):**
+   - Private Cloudflare Pages Function bound to `env.AI` in `wrangler.jsonc`.
+   - Enforces a `4,096 B` bounded request body read and `300`-char prompt limit.
+   - Calls `@cf/meta/llama-3.1-8b-instruct-fast` with structured `response_format: { type: 'json_schema', json_schema }` (`4,500 ms` timeout), falling back to `@cf/meta/llama-3.2-3b-instruct`, and finally to `parsePromptFallback()` (deterministic bilingual FR/EN keyword + synonym parser).
+   - `sanitizeComposeSpec()` guarantees strict output shape `{ style, colors, moodTags, animated, nitroColors }` with allowlisted colors, sanitized tags (banned substrings stripped), valid uppercase `#RRGGBB` Nitro hex pairs, and **zero leaked model/provider/error internals**.
+4. **`public/assets/builder_ui.js`:**
+   - Calls same-origin `POST /api/compose` (falling back seamlessly to `parsePromptLocally()` offline or if static hosting has no `/api/compose`).
+   - Scores PFP + Banner pairs (`scoreHarmony`) via sRGB→CIELAB perceptual `deltaE`, dominant/palette color overlap, AI mood tag affinity, style consistency, and effort tightness (`pickHarmonizedPair`).
+   - Provides independent PFP / Banner / Nitro Color locks, 30-step undo/redo history, custom combo saving (`savedCombos` in `localStorage` v2), and one-click Discord PNG/GIF exports.
 
 ---
 
-## 5. GPU AI Tagging Pipeline (`tools/tag_ai.py` & `tools/tag_profiles_ai.py`)
+## 5. GPU AI Tagging Pipeline (`tools/tag_collection_ai.py` & `tools/tag_profiles_ai.py`)
 
-- **Model:** `SmilingWolf/wd-swinv2-tagger-v3` (`model.onnx` ~467 MB + `selected_tags.csv` ~308 KB), cached offline in `<repo-root>/.models/` (gitignored). Pass `--offline` once cached to avoid Hugging Face network calls.
-- **Exact WD14 v3 Preprocessing:**
-  1. Open image; for animated GIF/WebP call `seek(0)` (first frame only); apply `ImageOps.exif_transpose()` and convert to `RGB`.
-  2. Center-paste onto a white square canvas (`max(w, h) × max(w, h)`).
-  3. Resize to `448×448` (`Image.Resampling.BICUBIC`).
-  4. Convert to `float32` in `[0..255]` (no ImageNet/CLIP mean/std scaling) and reverse RGB → **BGR** (`[:,:,::-1]`), respecting model layout (`NHWC` vs `NCHW`).
-- **Thresholds & Merging:**
-  - `category == 0` (`general`): threshold `0.35`.
-  - `category == 4` (`character`): threshold `0.85`.
-  - `category == 9` (rating labels): **excluded**.
-  - Scores rounded to 4 decimals, sorted descending (`(-score, tag)` in `tag_profiles_ai.py`).
-  - `tag_profiles_ai.py` infers `pfp`, `banner`, `pfp2`, `banner2` (falling back to `preview` / `thumb` when no kit assets exist), merges predictions across a profile's assets by **max score per tag**, filters out `BANNED_SUBSTRINGS`, and atomically checkpoints (`*.json.tmp` → replace) every 32 profiles.
-- **DirectML vs CPU Runtime:**
-  - Keep **separate** venvs for `tools/requirements-ai-directml.txt` and `tools/requirements-ai.txt` (`onnxruntime` and `onnxruntime-directml` conflict in the same venv).
-  - DirectML session options: `enable_mem_pattern = False`, `execution_mode = ORT_SEQUENTIAL`, `add_free_dimension_override_by_name('batch_size', batch)` (compiles graph once; trailing partial batches are padded and extra rows discarded), `providers = [('DmlExecutionProvider', {'device_id': device_id}), 'CPUExecutionProvider']`, `session.disable_fallback()`.
-  - With `--provider auto --batch 4`, DirectML achieves ~10–13.5 images/sec on consumer Radeon GPUs and falls back automatically to CPU if initialization or a batch fails.
+- **Model:** `SmilingWolf/wd-swinv2-tagger-v3` (`model.onnx` ~467 MB + `selected_tags.csv` ~308 KB), cached offline in `<repo-root>/.models/` (gitignored).
+- **Preprocessing:** Open image (`seek(0)` for animated GIF/WebP) → `exif_transpose()` → `RGB` → center-paste on white square canvas → `448×448` `BICUBIC` resize → `float32 [0..255]` → RGB→**BGR**.
+- **Thresholds:** `general` (`category == 0`): `0.35`; `character` (`category == 4`): `0.85`; rating (`category == 9`): **excluded**. Scores rounded to 4 decimals, sorted descending, banned substrings stripped.
+- **DirectML Runtime:** Keep separate venvs for `tools/requirements-ai-directml.txt` and `tools/requirements-ai.txt`. DirectML uses `enable_mem_pattern = False`, `ORT_SEQUENTIAL`, static `batch_size` override (`--batch 4`), and `DmlExecutionProvider` (`~13.5–13.8 imgs/sec` verified on consumer Radeon GPU), with automatic CPU fallback.
+- **Sharding (`tools/tag_collection_ai.py`):** Supports `--media-root <dir>` (reading media from external staging once `public/media/` is offloaded to R2), `--existing-shards` (skip already-tagged IDs), and `--shard-prefix <name> --max-items-per-shard <N>` so no AI JSON shard approaches Cloudflare Pages' 25 MiB per-file ceiling.
 
 ---
 
-## 6. Frontend Architecture
+## 6. Frontend Architecture (`public/assets/`)
 
 ### Module Breakdown
 
 | File | Responsibility |
 | --- | --- |
-| `public/index.html` | Topbar (`.nav-track` with `#nav-glider` across `Explore`, `Ready Profiles`, `Saved`), `.sidebar` (`#filter-controls`), `.workspace` (`#saved-switcher`, `#search`, `.density-track`, `#gallery-viewport` > `#gallery-grid`, `#pagination`), `<dialog id="viewer">`, `<dialog id="profile-viewer">`, `<dialog id="about-dialog">`, `#toast`. |
-| `public/assets/app.js` | Boot loader, state & URL sync, `localStorage` persistence & export/import, dynamic filter menus (`imageFilterDefinitions` / `profileFilterDefinitions`), virtualized grid (`calculateLayout`, `renderWindow`), 4-concurrent `IntersectionObserver` loader, Explore `#viewer` modal, keyboard shortcuts, WebGL `#waves` shader. |
-| `public/assets/gallery_logic.js` | Pure exported helpers tested by `check-site.mjs`: `cleanTags`, `computedTags`, `discoveryHash` (FNV-1a 32-bit), `filterRows`, `paginateRows`. |
-| `public/assets/profiles_ui.js` | Pure exported helpers (`PROFILE_SWATCHES`, `normalizeHex`, `profileColors`, `isGifPath`, `profileThumbPath`, `indexProfile`, `buildProfileTagOptions`, `buildProfileColorCounts`, `filterProfiles`), `downloadDiscordAsset` (client-side `<canvas>` WebP→PNG or direct GIF fetch), `createProfileCard`, and `createProfileViewer` (`#profile-viewer` controller). |
-| `public/assets/style.css` | Full visual system, modal/card animations, Nitro gradient card styling (`--nitro-primary`, `--nitro-accent`), and responsive breakpoints (`1150px`, `1050px`, `1019px` modal split cutoff, `760px`, `520px`, `370px`, `360px`, plus `max-height: 830px` and `prefers-reduced-transparency: reduce`). |
+| `public/index.html` | Topbar (`.nav-track` with `#nav-glider` across `PFPs`, `Profiles`, `Builder`, `Matching`, `Banners`, `Wallpapers`, plus `#nav-saved` pill & `#about-button`), `.sidebar` (`#filter-controls`), `.workspace` (`#saved-switcher` with 6 tabs, `#search`, `.density-track`, `#gallery-viewport` > `#gallery-grid`, `#pagination`, `#builder-studio`), 5 `<dialog>` viewers (`#viewer`, `#profile-viewer`, `#matching-viewer`, `#banner-viewer`, `#wallpaper-viewer`), `#about-dialog`, `#toast`. |
+| `public/assets/app.js` | Manifest-driven lazy category loader (`ensureCategoryLoaded`), parallel sharded AI tag merger (`fetchMergedAi`), URL & hash deep-link router, `localStorage` `v2` migration & backup export/import, virtualized card grid (`calculateLayout`, `renderWindow`), 4-concurrent `IntersectionObserver` loader, keyboard shortcuts, WebGL `#waves` shader. |
+| `public/assets/gallery_logic.js` | Pure exported helpers tested by `check-site.mjs`: `normalizeMediaBase`, `setMediaBase`, `getMediaBase`, `mediaUrl`, `resolveRuntimeMediaBase`, `pfpImagePath`, `pfpThumbPath`, `isPfpAnimated`, `inferItemStyle`, `downloadMediaAsset`, `cleanTags`, `computedTags`, `discoveryHash` (FNV-1a 32-bit), `filterRows`, `paginateRows`. |
+| `public/assets/profiles_ui.js` | Ready Profiles indexing, filtering, interactive Discord Nitro card (`split` / `live` / `mockup`), Partner 1/2 switching, and lossless PNG / direct GIF exports. |
+| `public/assets/collections_ui.js` | Matching Pairs, Banners (including Ready Profile banner extraction), and Wallpapers indexing, filters, virtual cards, and modal viewers. |
+| `public/assets/builder_ui.js` | Profile Builder Studio controller, CIELAB/HSV harmony engine, Lock-and-Roll, history stack, live Nitro card, and combo kit download/save. |
+| `public/assets/prompt_bar.js` | WebGL2 fluted-light composer bar, effort/style controls, `@Presets`, `/slash` command palette, and morphing send glyph. |
+| `public/assets/refine_frame.js` | WebGL2 mipmap diagonal reveal shader (`textureLod`) with CORS-safe R2 texture loading and CSS fallback. |
+| `public/assets/style.css` | Full dark crimson glass design system, Builder studio layout, Nitro gradient card styles, and responsive breakpoints. |
 
-### Boot & Data Loading
+### Boot & Lazy Loading
 
-`boot()` fetches all 4 JSON files in parallel via `Promise.all`:
-- `data/catalogue.json` (required; failure shows retry screen)
-- `data/ai-tags.json`, `data/profiles.json`, `data/profiles-ai-tags.json` (optional; graceful empty fallback if absent or malformed)
-
-After indexing images & profiles, `boot()` initializes Lenis (`lerp: 0.075`), waits for the WebGL shader's first frame + `document.fonts.ready` (1s timeout cap), fades out `#loading-cover`, sets `document.body.dataset.ready = 'true'`, and invokes `syncFromHash()`.
+`boot()` fetches `data/manifest.json` first, resolves `mediaBase` via `<meta name="scarletpic-media-base">` + `manifest.mediaBase` + `location`, then loads **only** the active view's category JSON + sharded AI tags (plus any hash deep-link category, or `pfps` + `profiles` + `banners` when opening `?view=builder`). Switching tabs loads other categories on demand and caches promises in `categoryPromises`.
 
 ### URL Routing & Deep-Links (`syncURL()` & `syncFromHash()`)
 
-- **Explore mode:** `?q=&color=&palette=&tag=&sort=&page=&size=` (`sort`: `discover` [default/omitted], `newest`, `oldest`, `bright`, `dark`, `name`).
-- **Ready Profiles mode:** `?view=profiles&q=&color=&tag=&kit=&source=&sort=&page=&size=` (`kit`: `full` | `preview`; `sort`: `featured` [default/omitted], `newest`, `random`, `name`).
-- **Saved mode:** `?view=saved` (Explore saved images) or `?view=saved&saved=profiles` (Saved Ready Profiles; auto-selects `profiles` if saved images is empty and saved profiles > 0).
-- **Modal hash deep-links:** `#image=<id>` opens `#viewer`; `#profile=<id>` opens `#profile-viewer`. Cleared cleanly on modal close and kept in sync via `hashchange`.
-- **Dynamic SEO meta:** Any non-default view/filter sets `<meta name="robots" content="noindex,follow">`; default Explore pages set `index,follow` and update `<link rel="canonical">` with `?page=N` for `page > 1`.
+- **PFPs (default):** `?q=&color=&palette=&tag=&sort=&page=&size=` (`sort`: `discover`, `newest`, `oldest`, `bright`, `dark`, `name`).
+- **Ready Profiles:** `?view=profiles&q=&color=&tag=&kit=&source=&sort=&page=&size=` (`kit`: `full` | `preview`; `sort`: `featured`, `newest`, `random`, `name`).
+- **Profile Builder Studio:** `?view=builder`.
+- **Matching Pairs:** `?view=matching&q=&color=&palette=&tag=&source=&sort=&page=&size=`.
+- **Banners:** `?view=banners&q=&color=&style=&tag=&source=&sort=&page=&size=`.
+- **Wallpapers:** `?view=wallpapers&q=&color=&palette=&tag=&source=&sort=&page=&size=`.
+- **Saved collection:** `?view=saved&saved=<pfps|profiles|matching|banners|wallpapers|combos>`.
+- **Modal hash deep-links:** `#image=<id>`, `#profile=<id>`, `#matching=<id>`, `#banner=<id>`, `#wallpaper=<id>`.
+- **Dynamic SEO meta:** Any non-default view/filter sets `<meta name="robots" content="noindex,follow">`; default PFPs pages set `index,follow` and update `<link rel="canonical">` with `?page=N` for `page > 1`.
 
-### `localStorage` & User Backup Schema
+### `localStorage` & User Backup Schema (`v2`)
 
-- **Storage key:** `scarletpic-collection-v1` (reads legacy fallback key from `app.js:23` if primary is absent).
-- **Stored object:**
-  ```json
-  {
-    "saved": ["7284274130143186222-01"],
-    "savedProfiles": ["ketaksetamin-47"],
-    "tags": { "7284274130143186222-01": ["favorite_scene"] },
-    "ai": {},
-    "aiModel": null
-  }
-  ```
-- **Export / Import (`Tags & tools`):** Exports `ScarletPic-my-collection.json` with `schema: "scarletpic-user-data-v1"`. Import accepts files `<= 25 MB` matching either a user backup schema or a raw `ai-tags.json` (`{ model, images }`) file and merges into existing browser state.
-
-### Virtualized Grid & 4-Concurrent Loader
-
-- `calculateLayout()` derives `columns`, `cardWidth`, `rowHeight` (adds extra caption height in Profiles mode: `60px` desktop / `54px` mobile vs `52px` / `46px` for Explore), and sets `#gallery-grid` height to `rows * rowHeight`.
-- `renderWindow()` mounts only rows in `[firstRow - 1, lastRow + 1]`, positioning cards via CSS custom properties (`--card-width`, `--card-height`, `--x`, `--y`) and destroying scrolled-out cards cleanly (unobserving, aborting release hooks, stripping `img.src`).
-- `imageObserver` (`root: viewport, rootMargin: '0px', threshold: .01`) marks `button.dataset.visible` and enqueues visible cards; `pumpImages()` maintains `activeLoads < 4`, re-validating DOM connection, `dataset.visible === 'true'`, and viewport bounding rect intersection before setting `image.src` (`button.dataset.thumbSrc` for Ready Profiles or `media/thumbs/<id>.webp` for Explore).
-
-### Interactive Ready Profile Modal (`createProfileViewer`)
-
-- **Stage modes (`data-mode`):** `split` (Live Card + Original Mockup side-by-side when `window.innerWidth >= 1020`), `live` (Interactive Discord Nitro Card), and `mockup` (original preview). Auto-collapses `split` to `live` (Full Kits) or `mockup` (Preview Only) on viewports `< 1020px`.
-- **Partner switching:** Shown when `profile.hasPartner2` (`Boolean(pfp2 || banner2)`). Toggles `Partner 1` / `Partner 2` live on the Discord card and exposes separate Partner 2 download buttons (sharing Partner 1's banner when `banner2` is null).
-- **Downloads (`downloadDiscordAsset`):** Fetches `.gif` paths directly as `image/gif` blobs; draws static `.webp` assets onto an offscreen `<canvas>` at natural dimensions and exports lossless `image/png` blobs (falling back to raw file download only if canvas export fails).
+- **Storage key:** `scarletpic-collection-v2` (auto-migrates `scarletpic-collection-v1` and the legacy fallback key in `app.js` on first load).
+- **Export / Import (`Tags & tools`):** Exports `ScarletPic-my-collection.json` (`schema: "scarletpic-user-data-v2"`) containing `savedByCategory` (`pfps`, `profiles`, `matching`, `banners`, `wallpapers`), `savedCombos`, `tags`, `ai`, and `aiModel`, plus backward-compatible `saved` / `savedProfiles` arrays. Import accepts files `<= 25 MB` (v2/v1 backups or raw WD14 `ai-tags.json`).
 
 ---
 
-## 7. Repository Size & GitHub ~1 GB Budget Guidelines
+## 7. Storage Split: Lean Git + Cloudflare R2 (`scarletpic-media`)
 
-All media currently lives directly inside Git (no Git LFS):
+All binary media was migrated off Git onto **Cloudflare R2 Standard** (`https://media.lucidity.lat`), and historical `public/media/` blobs were pruned via `git-filter-repo`.
 
-| Directory / File | Files | Size |
-| --- | ---: | ---: |
-| `public/media/images/` | 8,213 `.webp` | 738.83 MiB |
-| `public/media/thumbs/` | 8,213 `.webp` | 86.97 MiB |
-| `public/media/profiles/` | 6,073 (5,200 `.webp` + 873 `.gif`) | 408.61 MiB |
-| `public/data/` | 4 `.json` | ~11.10 MiB |
-| **Total `.git` object store** | — | **~1.22 GiB** |
+| Store | Contents | Objects / Files | Size | Free-Tier / Cap Headroom |
+| --- | --- | ---: | ---: | --- |
+| **Cloudflare R2 (`scarletpic-media`)** | `media/images/` (65,570), `media/thumbs/` (65,570), `media/wallpapers/` (20,572), `media/matching/` (14,764), `media/profiles/` (12,211), `media/banners/` (4,784) | **183,471 objects** | **8.253 GB** (`7.686 GiB`) | `1.747 GB` under R2's 10 GB Standard Free Tier |
+| **Cloudflare Pages (`public/` + `functions/`)** | HTML/CSS/JS/fonts + `public/data/` (17 JSONs, `103.50 MiB`) + `sitemap.xml` (`2.94 MiB`) + `/api/compose` | ~36 files | ~107 MiB total | Max single file `21.30 MiB` (`< 24 MiB` guard / `< 25 MiB` CF Pages cap) |
+| **Git Repository (`.git`)** | Source code, tools, functions, docs, and JSON datasets (`public/media/` gitignored) | — | Lean (text/JSON only) | Well below GitHub's 1 GB soft recommendation |
 
-### Planning Future Expansions
+### Adding Future Assets Safely
 
-GitHub recommends keeping repositories under **~1 GB** (soft recommendation; individual file hard limit `100 MB`, single push pack limit `2 GB`, hard repo cap `5 GB`). With `.git` around ~1.22 GiB after full Telethon hydration:
-
-1. **Small incremental additions (tens of kits):** Always pass `--reuse-existing` to `tools/ingest_profiles.py` so existing media blobs are never re-encoded or duplicated in Git history, keep animated GIFs compact (`240px`/`420px` with `-gifflags +transdiff`), and never commit `.models/` or `.venv*/`.
-2. **Large future expansions (thousands of additional kits or raw HD GIFs):** Offloading `public/media/profiles/` to dedicated object storage (e.g., Cloudflare R2 with a custom domain) is recommended before approaching ~2 GB. To migrate cleanly:
-   - Update `img-src` and `connect-src` in **both** `netlify.toml` and `public/_headers` to allow the media CDN origin (with CORS `Access-Control-Allow-Origin` enabled so `<canvas>` WebP→PNG conversion and `fetch()` GIF downloads succeed).
-   - Update `tools/check-site.mjs` media existence checks if local files are replaced by remote URLs.
+1. Encode new WebP/GIF assets into an external staging directory mirroring `media/<category>/...` (never re-add `public/media/` to Git).
+2. Upload new objects to R2 `scarletpic-media` with `Cache-Control: public, max-age=31536000, immutable` and verify total bucket usage stays under 10 GB.
+3. Run `tools/tag_collection_ai.py --media-root <staging-dir>` (or `tools/tag_profiles_ai.py`), using `--shard-prefix` + `--max-items-per-shard` whenever an AI tag file would exceed ~10 MiB (and keep `catalogue.json` strictly `< 24 MiB`).
+4. Run `npm run build` and `node tools/check-site.mjs --remote-media --require-complete-ai` before committing and deploying via `npx wrangler pages deploy public --project-name scarletpic --branch main`.

@@ -56,21 +56,29 @@ def create_session(model_path, ort, provider="auto", threads=8, batch=4, device_
         return create_session(model_path, ort, "cpu", threads, batch, device_id)
 
 
-def target_media_paths(row: dict) -> list[Path]:
-    public = ROOT / "public"
+def resolve_media_path(rel: str | None, media_root: Path | None = None) -> Path | None:
+    if not rel:
+        return None
+    if media_root is not None:
+        candidate = media_root / rel
+        if candidate.is_file():
+            return candidate
+    fallback = (ROOT / "public") / rel
+    if fallback.is_file():
+        return fallback
+    return None
+
+
+def target_media_paths(row: dict, media_root: Path | None = None) -> list[Path]:
     targets: list[Path] = []
     for key in ("pfp", "banner", "pfp2", "banner2"):
-        rel = row.get(key)
-        if rel:
-            p = public / rel
-            if p.is_file():
-                targets.append(p)
+        p = resolve_media_path(row.get(key), media_root)
+        if p is not None:
+            targets.append(p)
     if not targets:
-        rel = row.get("preview") or row.get("thumb")
-        if rel:
-            p = public / rel
-            if p.is_file():
-                targets.append(p)
+        p = resolve_media_path(row.get("preview") or row.get("thumb"), media_root)
+        if p is not None:
+            targets.append(p)
     return targets
 
 
@@ -86,6 +94,12 @@ def main() -> None:
     parser.add_argument("--offline", action="store_true", help="Use cached model files without network requests")
     parser.add_argument("--input", type=Path, default=ROOT / "public/data/profiles.json")
     parser.add_argument("--output", type=Path, default=ROOT / "public/data/profiles-ai-tags.json")
+    parser.add_argument(
+        "--media-root",
+        type=Path,
+        default=None,
+        help="Optional external media root (checks <media-root>/<rel>, falls back to public/<rel>)",
+    )
     parser.add_argument("--limit", type=int, default=0, help="Process only this many remaining profiles; 0 means all")
     parser.add_argument("--cache", type=Path, default=ROOT / ".models")
     parser.add_argument("--force", action="store_true", help="Re-tag all profiles from scratch")
@@ -181,8 +195,9 @@ def main() -> None:
                 p_chunk = pending[p_offset : p_offset + chunk_profiles]
                 flat_jobs: list[tuple[str, Path]] = []
                 for row in p_chunk:
-                    paths = target_media_paths(row)
+                    paths = target_media_paths(row, args.media_root)
                     if not paths:
+                        print(f"WARNING: No media files found for profile {row['id']}", flush=True)
                         data["profiles"][row["id"]] = []
                         continue
                     for p in paths:

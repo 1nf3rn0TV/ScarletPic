@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "brand": "ScarletPic",
+  "mediaBase": "https://media.lucidity.lat",
+  "categories": {
+    "pfps": {
+      "count": 65570,
+      "data": "data/catalogue.json",
+      "ai": [
+        "data/ai-tags.json",
+        "data/ai-tags-yp-1.json",
+        "data/ai-tags-yp-2.json",
+        "data/ai-tags-yp-3.json",
+        "data/ai-tags-anilaev-1.json",
+        "data/ai-tags-anilaev-2.json",
+        "data/ai-tags-anilaev-3.json"
+      ]
+    },
+    "profiles": {
+      "count": 2963,
+      "data": "data/profiles.json",
+      "ai": "data/profiles-ai-tags.json"
+    },
+    "matching": {
+      "count": 3691,
+      "data": "data/matching.json",
+      "ai": "data/matching-ai-tags.json"
+    },
+    "banners": {
+      "count": 2392,
+      "data": "data/banners.json",
+      "ai": "data/banners-ai-tags.json"
+    },
+    "wallpapers": {
+      "count": 10286,
+      "data": "data/wallpapers.json",
+      "ai": "data/wallpapers-ai-tags.json"
+    }
+  }
+}

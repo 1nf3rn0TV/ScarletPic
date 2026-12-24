@@ -1,4 +1,6 @@
-import {cleanTags, discoveryHash} from './gallery_logic.js';
+import {cleanTags, discoveryHash, downloadMediaAsset, isGifPath, mediaUrl} from './gallery_logic.js';
+
+export {isGifPath};
 
 export const PROFILE_SWATCHES = {
   red: '#e54855', orange: '#ed8e4a', yellow: '#e4ca66', green: '#69ae84',
@@ -33,13 +35,8 @@ export function profileColors(profile) {
   return [primary, accent];
 }
 
-export function isGifPath(assetPath) {
-  if (typeof assetPath !== 'string') return false;
-  return /\.gif(?:[?#].*)?$/i.test(assetPath.trim());
-}
-
 export function profileThumbPath(profile) {
-  return profile?.thumb || profile?.preview || profile?.pfp || '';
+  return mediaUrl(profile?.thumb || profile?.preview || profile?.pfp || '');
 }
 
 export function canRenderLiveCard(profile) {
@@ -48,7 +45,7 @@ export function canRenderLiveCard(profile) {
 
 export function resolveAvatarSrc(profile, usePartner2 = false) {
   if (!profile) return '';
-  return usePartner2 ? (profile.pfp2 || profile.pfp || '') : (profile.pfp || profile.pfp2 || '');
+  return mediaUrl(usePartner2 ? (profile.pfp2 || profile.pfp || '') : (profile.pfp || profile.pfp2 || ''));
 }
 
 export function resolveStageMode(profile, requestedMode = 'split', viewportWidth = 1440) {
@@ -199,68 +196,8 @@ export function filterProfiles(profiles, pState, savedProfiles = new Set(), save
   return result;
 }
 
-function triggerBlobDownload(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
-
-function loadImageElement(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.decoding = 'async';
-    img.onload = async () => {
-      try { await img.decode(); } catch {}
-      resolve(img);
-    };
-    img.onerror = () => reject(new Error('Could not load asset for conversion.'));
-    img.src = src;
-  });
-}
-
 export async function downloadDiscordAsset(assetUrl, baseFilename) {
-  if (!assetUrl) throw new Error('Asset URL is missing.');
-  const safeBase = String(baseFilename || 'ScarletPic-profile').replace(/[^a-zA-Z0-9._-]+/g, '-');
-
-  // Keep GIFs directly as GIF so Discord preserves animation.
-  if (isGifPath(assetUrl)) {
-    const response = await fetch(assetUrl);
-    if (!response.ok) throw new Error('Could not fetch animated GIF.');
-    const blob = await response.blob();
-    triggerBlobDownload(blob, `${safeBase}.gif`);
-    return 'GIF';
-  }
-
-  // Convert static WebP/other formats client-side to lossless PNG for Discord compatibility.
-  try {
-    const img = await loadImageElement(assetUrl);
-    const width = img.naturalWidth || img.width;
-    const height = img.naturalHeight || img.height;
-    if (!width || !height) throw new Error('Empty image dimensions.');
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas unavailable.');
-    ctx.drawImage(img, 0, 0, width, height);
-    const pngBlob = await new Promise((resolve, reject) => {
-      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG export failed.')), 'image/png');
-    });
-    triggerBlobDownload(pngBlob, `${safeBase}.png`);
-    return 'PNG';
-  } catch {
-    const response = await fetch(assetUrl);
-    if (!response.ok) throw new Error('Download failed.');
-    const blob = await response.blob();
-    const ext = assetUrl.split('?')[0].split('.').pop()?.toLowerCase() || 'webp';
-    triggerBlobDownload(blob, `${safeBase}.${ext}`);
-    return ext.toUpperCase();
-  }
+  return downloadMediaAsset(assetUrl, baseFilename || 'ScarletPic-profile', {format: 'png'});
 }
 
 export function createProfileCard(profile, {isSaved, onOpen, onToggleSave, onRetry}) {
@@ -424,7 +361,7 @@ export function createProfileViewer({
     }
 
     const pfpSrc = resolveAvatarSrc(p, usePartner2);
-    const bannerSrc = usePartner2 ? (p.banner2 || p.banner || '') : (p.banner || '');
+    const bannerSrc = mediaUrl(usePartner2 ? (p.banner2 || p.banner || '') : (p.banner || ''));
 
     for (const btn of $$('[data-pv-partner]', $('#pv-partner-track'))) {
       const active = Number(btn.dataset.pvPartner) === (usePartner2 ? 2 : 1);
@@ -693,7 +630,7 @@ export function createProfileViewer({
     renderPartnerAssets(token);
 
     // Original mockup
-    const mockupSrc = profile.preview || profile.thumb || profile.pfp || '';
+    const mockupSrc = mediaUrl(profile.preview || profile.thumb || profile.pfp || '');
     mockupWrap.classList.remove('loaded');
     mockupError.hidden = true;
     mockupImg.onload = mockupImg.onerror = null;
@@ -843,7 +780,7 @@ export function createProfileViewer({
 
   $('#pv-retry-mockup').addEventListener('click', () => {
     if (!currentProfile) return;
-    const src = currentProfile.preview || currentProfile.thumb || currentProfile.pfp;
+    const src = mediaUrl(currentProfile.preview || currentProfile.thumb || currentProfile.pfp);
     if (!src) return;
     mockupError.hidden = true;
     mockupImg.src = `${src}${src.includes('?') ? '&' : '?'}retry=${Date.now()}`;

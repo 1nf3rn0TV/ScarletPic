@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-# Sitemap URL is added automatically during the Netlify build.
+Sitemap: https://lucidity.lat/sitemap.xml
