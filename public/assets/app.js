@@ -976,15 +976,10 @@ function updateHeader() {
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
-
-  const glider = $('#nav-glider');
+  syncNavLabelWidths();
   const activeBrowse = $('.nav-track [data-view].active');
-  if (activeBrowse) {
-    glider.classList.remove('hidden-glider');
-    trackNavGlider(!booted);
-    if (innerWidth <= 760) activeBrowse.scrollIntoView({inline: 'center', block: 'nearest'});
-  } else {
-    glider.classList.add('hidden-glider');
+  if (activeBrowse && innerWidth <= 760) {
+    activeBrowse.scrollIntoView({inline: 'center', block: 'nearest'});
   }
 
   const cat = activeCategory();
@@ -1887,8 +1882,12 @@ async function activateCategoryAndRender(prevCat) {
   }
 }
 
+let pendingSwitchToken = 0;
 function switchView(nextView) {
+  if (state.view === nextView) return;
   const prevCat = activeCategory();
+  const prevActiveBtn = $('.nav-track [data-view].active');
+  const prevRect = prevActiveBtn?.getBoundingClientRect() || null;
   state.view = nextView;
   if (nextView === 'saved') {
     const activeCount = state.savedTab === 'combos' ? savedCombos.length : (savedByCategory[state.savedTab]?.size || 0);
@@ -1897,57 +1896,54 @@ function switchView(nextView) {
       if (nonEmpty) state.savedTab = nonEmpty;
     }
   }
-  activateCategoryAndRender(prevCat);
+  // Apply crisp active tab highlight + GPU glide streak immediately BEFORE heavy filtering runs
+  for (const button of $$('[data-view]')) {
+    const active = button.dataset.view === state.view;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  syncNavLabelWidths();
+  const nextActiveBtn = $('.nav-track [data-view].active');
+  if (prevRect && nextActiveBtn && prevActiveBtn !== nextActiveBtn) {
+    animateNavStreak(prevRect, nextActiveBtn);
+  }
+  const token = ++pendingSwitchToken;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (token !== pendingSwitchToken) return;
+      activateCategoryAndRender(prevCat);
+    });
+  });
 }
 
-// Smooth lerp nav glider that tracks unfolding active word width frame-by-frame
-let navGliderState = {x: 4, w: 42, initialized: false, raf: 0, lastTs: 0, trackUntil: 0};
-function trackNavGlider(snap = false) {
-  const glider = $('#nav-glider');
-  const activeBrowse = $('.nav-track [data-view].active');
-  if (!glider || !activeBrowse) return;
-  if (snap || !navGliderState.initialized) {
-    navGliderState.x = activeBrowse.offsetLeft;
-    navGliderState.w = activeBrowse.offsetWidth;
-    navGliderState.initialized = true;
-    glider.classList.add('is-instant');
-    glider.style.width = `${navGliderState.w}px`;
-    glider.style.transform = `translateX(${navGliderState.x}px)`;
-    return;
+// Measure exact true label widths so every active tab unfolds cleanly with zero overflow or jump
+function syncNavLabelWidths() {
+  for (const btn of $$('.nav-track .nav-button')) {
+    const inner = $('.nav-label-inner', btn);
+    if (!inner) continue;
+    const w = Math.ceil(inner.scrollWidth) + 2;
+    btn.style.setProperty('--label-w', `${Math.max(40, w)}px`);
   }
-  glider.classList.add('is-instant');
-  navGliderState.trackUntil = Math.max(navGliderState.trackUntil, performance.now() + 480);
-  if (navGliderState.raf) return;
-  navGliderState.lastTs = performance.now();
-  const step = now => {
-    navGliderState.raf = 0;
-    const targetBtn = $('.nav-track [data-view].active');
-    if (!targetBtn) return;
-    const dt = Math.min(0.05, Math.max(0.001, (now - navGliderState.lastTs) / 1000));
-    navGliderState.lastTs = now;
-    const alpha = 1 - Math.exp(-dt * 20);
-    const tx = targetBtn.offsetLeft;
-    const tw = targetBtn.offsetWidth;
-    navGliderState.x += (tx - navGliderState.x) * alpha;
-    navGliderState.w += (tw - navGliderState.w) * alpha;
-    glider.style.width = `${navGliderState.w.toFixed(2)}px`;
-    glider.style.transform = `translateX(${navGliderState.x.toFixed(2)}px)`;
-    if (now < navGliderState.trackUntil || Math.abs(tx - navGliderState.x) > 0.25 || Math.abs(tw - navGliderState.w) > 0.25) {
-      navGliderState.raf = requestAnimationFrame(step);
-    } else {
-      navGliderState.x = tx;
-      navGliderState.w = tw;
-      glider.style.width = `${tw}px`;
-      glider.style.transform = `translateX(${tx}px)`;
-    }
-  };
-  navGliderState.raf = requestAnimationFrame(step);
 }
-if (typeof ResizeObserver !== 'undefined') {
-  const navTrackEl = $('.nav-track');
-  if (navTrackEl) {
-    new ResizeObserver(() => { if (booted) trackNavGlider(false); }).observe(navTrackEl);
-  }
+
+let navStreakAnim = null;
+function animateNavStreak(fromRect, toBtn) {
+  const rail = $('.nav-glider-rail');
+  const glider = $('#nav-glider');
+  if (!rail || !glider || !glider.animate || !fromRect) return;
+  const railRect = rail.getBoundingClientRect();
+  const toRect = toBtn.getBoundingClientRect();
+  const fromX = Math.max(0, Math.min(railRect.width - 40, fromRect.left - railRect.left));
+  const toX = Math.max(0, Math.min(railRect.width - 40, toRect.left - railRect.left));
+  const w = Math.min(railRect.width, Math.max(44, Math.min(fromRect.width, toRect.width)));
+  try { navStreakAnim?.cancel(); } catch {}
+  glider.style.width = `${w}px`;
+  navStreakAnim = glider.animate([
+    {transform: `translate3d(${fromX}px, 0, 0)`, opacity: 0.72},
+    {transform: `translate3d(${toX}px, 0, 0)`, opacity: 0.35, offset: 0.75},
+    {transform: `translate3d(${toX}px, 0, 0)`, opacity: 0}
+  ], {duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards'});
 }
 
 // Floating undocked header with frame-rate independent lerp + scroll velocity extrapolation
@@ -2424,7 +2420,7 @@ async function boot() {
       });
     }
     await Promise.all([backgroundReady, Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 1000))])]);
-    updateHeader(); trackNavGlider(true); progress(1);
+    updateHeader(); syncNavLabelWidths(); progress(1);
     requestAnimationFrame(() => requestAnimationFrame(() => { $('#loading-cover').classList.add('leaving'); document.body.dataset.ready = 'true'; }));
     await syncFromHash();
   } catch (error) {
